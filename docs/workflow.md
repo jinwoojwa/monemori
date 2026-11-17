@@ -24,3 +24,11 @@
 - 한 커밋에는 하나의 논리적 변경만 담는다.
 - 커밋, 이슈, PR에 Claude-Session 트레일러나 링크를 넣지 않는다.
 - 사용자가 요청했을 때만 커밋한다.
+
+## 자동 가드레일 (훅)
+
+`.claude/settings.json`에 등록되어 있으며 스크립트는 `.claude/hooks/`에 있다.
+
+- **Stop 훅** (`stop-verify.sh`): `.md`와 `feature_list.json` 이외의 변경이 있으면 `scripts/verify.sh`를 실행한다. 실패하면 종료를 차단하고 오류 로그를 돌려준다. 재시도 중(`stop_hook_active`)에는 무한 루프 방지를 위해 통과시킨다.
+- **PreToolUse(Bash) 훅** (`check-commit-msg.js`): `git commit` 메시지가 위 커밋 규칙(형식, 구두점, 명사형, `-` 본문, 트레일러 금지)을 어기면 차단한다. `-F 파일`이나 `--amend --no-edit`처럼 메시지를 추출할 수 없으면 검사하지 않는다.
+- 훅을 고치면 `jq -e`로 `settings.json` 문법을 확인하고, 스크립트에 샘플 JSON을 파이프로 넣어 동작을 확인한다.
