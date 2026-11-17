@@ -1,0 +1,44 @@
+[
+  {
+    "id": "F001",
+    "name": "하네스 기반 구축",
+    "description": "CLAUDE.md, docs/, jest-expo 테스트 인프라, scripts/verify.sh, 작업 추적 파일 도입",
+    "status": "completed",
+    "dependencies": []
+  },
+  {
+    "id": "F002",
+    "name": "내역 입력·수정·삭제·필터",
+    "description": "내역 화면에 금액·카테고리·날짜·메모 입력 폼, 수정/삭제, 유형·카테고리·기간 필터 추가. repository 함수와 테스트 포함",
+    "status": "pending",
+    "dependencies": ["F001"]
+  },
+  {
+    "id": "F003",
+    "name": "구독 등록·수정·비활성화",
+    "description": "구독 화면에 등록·수정·비활성화 기능 추가. 결제 예정 알림(expo-notifications) 연동",
+    "status": "pending",
+    "dependencies": ["F001"]
+  },
+  {
+    "id": "F004",
+    "name": "리포트 고도화",
+    "description": "월 선택, 카테고리별 집계·차트, CSV 내보내기. 구독 지출 월별 계산 로직 수정(현재는 월과 무관하게 활성 구독 전체 합산) 포함",
+    "status": "pending",
+    "dependencies": ["F002", "F003"]
+  },
+  {
+    "id": "F005",
+    "name": "배포 준비",
+    "description": "앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정",
+    "status": "pending",
+    "dependencies": ["F004"]
+  },
+  {
+    "id": "F006",
+    "name": "가드레일 훅",
+    "description": "Stop 훅으로 verify.sh 강제, 커밋 메시지 규칙 검사 훅 도입 (선택)",
+    "status": "pending",
+    "dependencies": ["F001"]
+  }
+]
