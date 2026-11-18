@@ -17,13 +17,30 @@
 6. 완료 조건을 충족하면 `completed`로 바꾼다.
 7. `PROGRESS.md`에 변경 내용, 현재 상태, 다음 할 일을 기록한다.
 
-## 커밋
+## Git 규칙
+
+### 브랜치 (GitHub Flow)
+
+- `main`은 항상 `npm run verify`가 통과하는 상태를 유지하고 직접 push하지 않는다.
+- 작업은 `main`에서 딴 단기 브랜치에서 하고 PR로 squash merge한다. 머지한 브랜치는 삭제한다.
+- 브랜치명은 `<type>/<짧은-설명>`이다. type은 커밋 타입과 같다. 예: `feat/f003-subscriptions`, `fix/web-wasm`.
+- 릴리스는 `main`에 `vX.Y.Z` 태그를 붙여 표시하고, 빌드는 EAS가 담당한다.
+- 저장소가 private 무료 플랜이면 브랜치 보호를 쓸 수 없으므로 `block-main-push.sh` 훅이 대신 막는다.
+
+### 커밋
 
 - Conventional Commits 형식 `<type>(<scope>): <description>`을 따른다.
 - 설명은 명사형/명령문으로 쓰고 마침표를 붙이지 않는다. 본문은 `-` 항목으로 쓴다.
 - 한 커밋에는 하나의 논리적 변경만 담는다.
 - 커밋, 이슈, PR에 Claude-Session 트레일러나 링크를 넣지 않는다.
-- 사용자가 요청했을 때만 커밋한다.
+- 사용자가 요청했을 때만 커밋·푸시한다.
+
+### PR·이슈
+
+- PR 제목도 커밋 형식을 따른다. squash merge 시 이 제목이 커밋 제목이 된다.
+- PR 하나에는 논리 변경 하나만 담고, `.github/pull_request_template.md`를 채운다.
+- 머지 전에 CI(`.github/workflows/verify.yml`, Node 24)가 통과해야 한다.
+- 이슈는 `.github/ISSUE_TEMPLATE/`의 bug, feature 양식을 쓴다. 라벨: 유형(`bug`, `feature`, `chore`, `docs`), 영역(`db`, `ui`, `web`).
 
 ## 자동 가드레일 (훅)
 
@@ -31,4 +48,5 @@
 
 - **Stop 훅** (`stop-verify.sh`): `.md`와 `feature_list.json` 이외의 변경이 있으면 `scripts/verify.sh`를 실행한다. 실패하면 종료를 차단하고 오류 로그를 돌려준다. 재시도 중(`stop_hook_active`)에는 무한 루프 방지를 위해 통과시킨다.
 - **PreToolUse(Bash) 훅** (`check-commit-msg.js`): `git commit` 메시지가 위 커밋 규칙(형식, 구두점, 명사형, `-` 본문, 트레일러 금지)을 어기면 차단한다. `-F 파일`이나 `--amend --no-edit`처럼 메시지를 추출할 수 없으면 검사하지 않는다.
+- **PreToolUse(Bash) 훅** (`block-main-push.sh`): `main` 브랜치에서 `git push`를 차단한다. 원격에 `main`이 아직 없는 최초 푸시는 허용한다.
 - 훅을 고치면 `jq -e`로 `settings.json` 문법을 확인하고, 스크립트에 샘플 JSON을 파이프로 넣어 동작을 확인한다.
