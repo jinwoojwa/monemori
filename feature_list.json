@@ -10,7 +10,7 @@
     "id": "F002",
     "name": "내역 입력·수정·삭제·필터",
     "description": "내역 화면에 금액·카테고리·날짜·메모 입력 폼, 수정/삭제, 유형·카테고리·기간 필터 추가. repository 함수와 테스트 포함",
-    "status": "pending",
+    "status": "in_progress",
     "dependencies": [
       "F001"
     ]

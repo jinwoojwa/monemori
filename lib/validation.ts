@@ -1,0 +1,46 @@
+import type { TransactionType } from '@/types/domain';
+
+export type TransactionInput = {
+  amount: number;
+  type: TransactionType;
+  category: string;
+  memo?: string;
+  occurredAt: string;
+};
+
+/** "12,000" 같은 입력을 양의 정수로 변환한다. 유효하지 않으면 null. */
+export function parseAmount(text: string): number | null {
+  const normalized = text.replace(/[,\s]/g, '');
+  if (!/^\d+$/.test(normalized)) return null;
+  const value = Number(normalized);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** YYYY-MM-DD 형식이면서 실제로 존재하는 날짜인지 검사한다. */
+export function isValidDate(text: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** YYYY-MM 형식(월 01~12)인지 검사한다. */
+export function isValidMonth(text: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(text);
+}
+
+/** 문제가 있으면 사용자에게 보여줄 한국어 메시지를, 없으면 null을 돌려준다. */
+export function validateTransactionInput(input: TransactionInput): string | null {
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) return '금액은 1원 이상의 정수여야 합니다.';
+  if (input.type !== 'income' && input.type !== 'expense') return '수입 또는 지출을 선택해 주세요.';
+  if (!input.category.trim()) return '카테고리를 입력해 주세요.';
+  if (!isValidDate(input.occurredAt)) return '날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.';
+  return null;
+}
+
+/** 기기 로컬 시간대 기준 YYYY-MM-DD. (toISOString은 UTC라 한국 새벽에 하루 어긋난다) */
+export function formatLocalDate(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

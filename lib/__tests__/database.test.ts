@@ -19,10 +19,13 @@ describe('initializeDatabase', () => {
     await expect(database.initializeDatabase()).resolves.toBeUndefined();
   });
 
-  it('금액이 0 이하이면 CHECK 제약으로 거부한다', async () => {
-    const { repositories } = await loadModulesWithFreshDatabase();
+  it('금액이 0 이하이면 DB CHECK 제약으로 거부한다', async () => {
+    const { database } = await loadModulesWithFreshDatabase();
+    const db = await database.getDatabase();
     await expect(
-      repositories.addTransaction({ amount: 0, type: 'expense', category: '식비', occurredAt: '2026-11-01' }),
+      db.runAsync(
+        "INSERT INTO transactions (amount, type, category, occurred_at) VALUES (0, 'expense', '식비', '2026-11-01')",
+      ),
     ).rejects.toThrow();
   });
 });
