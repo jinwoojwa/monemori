@@ -31,3 +31,9 @@ export type CategoryTotal = {
   total: number;
   count: number;
 };
+
+export type MonthlyTotal = {
+  month: string;
+  income: number;
+  expense: number;
+};

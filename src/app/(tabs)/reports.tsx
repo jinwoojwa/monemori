@@ -2,10 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Money } from '@/components/Money';
+import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
 import { Screen } from '@/components/Screen';
-import { currentMonth, shiftMonth } from '@/lib/month';
-import { categoryBreakdown, monthlySummary } from '@/lib/repositories';
-import type { CategoryTotal, MonthlySummary, TransactionType } from '@/types/domain';
+import { barRatio } from '@/lib/chart';
+import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { categoryBreakdown, monthlySummary, monthlyTotals } from '@/lib/repositories';
+import type { CategoryTotal, MonthlySummary, MonthlyTotal, TransactionType } from '@/types/domain';
 
 const EMPTY_SUMMARY: MonthlySummary = { income: 0, expense: 0, subscriptionExpense: 0 };
 
@@ -14,17 +16,24 @@ export default function ReportsScreen() {
   const [breakdownType, setBreakdownType] = useState<TransactionType>('expense');
   const [summary, setSummary] = useState<MonthlySummary>(EMPTY_SUMMARY);
   const [breakdown, setBreakdown] = useState<CategoryTotal[]>([]);
+  const [trend, setTrend] = useState<MonthlyTotal[]>([]);
+  const [nextMonthSubscription, setNextMonthSubscription] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       monthlySummary(month).then(setSummary);
       categoryBreakdown(month, breakdownType).then(setBreakdown);
+      // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
+      monthlyTotals(currentMonth()).then(setTrend);
+      // 구독 결제일·금액은 정해져 있으므로 다음 달 고정비만 예상으로 보여준다.
+      monthlySummary(shiftMonth(currentMonth(), 1)).then((next) => setNextMonthSubscription(next.subscriptionExpense));
     }, [month, breakdownType]),
   );
 
   const savings = summary.income - summary.expense;
   const typeTotal = breakdownType === 'expense' ? summary.expense : summary.income;
   const isCurrentMonth = month === currentMonth();
+  const canGoNext = !isFutureMonth(shiftMonth(month, 1));
 
   return (
     <Screen>
@@ -33,8 +42,8 @@ export default function ReportsScreen() {
           <Text style={styles.arrow}>‹</Text>
         </Pressable>
         <Text style={styles.heading}>{month.replace('-', '년 ')}월 리포트</Text>
-        <Pressable onPress={() => setMonth(shiftMonth(month, 1))} hitSlop={12} accessibilityLabel="다음 달">
-          <Text style={styles.arrow}>›</Text>
+        <Pressable onPress={() => setMonth(shiftMonth(month, 1))} disabled={!canGoNext} hitSlop={12} accessibilityLabel="다음 달">
+          <Text style={[styles.arrow, !canGoNext && styles.arrowDisabled]}>›</Text>
         </Pressable>
       </View>
       {!isCurrentMonth && (
@@ -51,6 +60,16 @@ export default function ReportsScreen() {
         <Money value={summary.subscriptionExpense} style={styles.number} />
         <Text style={styles.caption}>활성 구독의 월 합계입니다. 지출 내역과 별도로 보여 줍니다.</Text>
       </View>
+      {isCurrentMonth && (
+        <View style={styles.note}>
+          <Text style={styles.noteTitle}>다음 달 예상 고정비</Text>
+          <Money value={nextMonthSubscription} style={styles.number} />
+          <Text style={styles.caption}>현재 활성인 구독 기준 예상입니다.</Text>
+        </View>
+      )}
+
+      <Text style={styles.subheading}>최근 6개월 추이</Text>
+      <MonthlyTrendChart data={trend} selectedMonth={month} onSelect={setMonth} />
 
       <Text style={styles.subheading}>카테고리별 집계</Text>
       <View style={styles.chips}>
@@ -67,6 +86,9 @@ export default function ReportsScreen() {
               <Text style={styles.caption}>{row.count}건 · {Math.round((row.total / typeTotal) * 100)}%</Text>
             </View>
             <Money value={row.total} style={styles.rowAmount} />
+            <View style={styles.rowBar}>
+              <HorizontalBar ratio={barRatio(row.total, breakdown[0].total)} color={breakdownType === 'expense' ? EXPENSE_COLOR : INCOME_COLOR} />
+            </View>
           </View>
         ))
       )}
@@ -94,6 +116,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { fontSize: 32, paddingHorizontal: 8, color: '#1D3557' },
+  arrowDisabled: { color: '#D0D5DD' },
   heading: { fontSize: 22, fontWeight: '700' },
   todayButton: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F2F4F7' },
   todayText: { color: '#1D3557', fontSize: 13 },
@@ -110,7 +133,8 @@ const styles = StyleSheet.create({
   chipText: { color: '#344054' },
   chipTextActive: { color: 'white' },
   empty: { color: '#667085' },
-  row: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#EAECF0', flexDirection: 'row', justifyContent: 'space-between' },
+  row: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#EAECF0', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  rowBar: { width: '100%' },
   rowMain: { flex: 1, paddingRight: 12 },
   category: { fontWeight: '600' },
   rowAmount: { fontWeight: '700' },

@@ -1,11 +1,12 @@
 import { getDatabase } from '@/lib/database';
+import { shiftMonth } from '@/lib/month';
 import {
   validateSubscriptionInput,
   validateTransactionInput,
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { CategoryTotal, MonthlySummary, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, MonthlySummary, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -161,6 +162,24 @@ export async function categoryBreakdown(month: string, type: TransactionType): P
     type,
     month,
   );
+}
+
+/** endMonth를 마지막으로 하는 최근 count개월의 월별 수입·지출 합계(오래된 달부터). 내역이 없는 달은 0. */
+export async function monthlyTotals(endMonth: string, count = 6): Promise<MonthlyTotal[]> {
+  const months = Array.from({ length: count }, (_, i) => shiftMonth(endMonth, i - (count - 1)));
+  const database = await getDatabase();
+  const rows = await database.getAllAsync<{ month: string; type: TransactionType; total: number }>(
+    `SELECT substr(occurred_at, 1, 7) as month, type, SUM(amount) as total FROM transactions
+     WHERE substr(occurred_at, 1, 7) BETWEEN ? AND ?
+     GROUP BY month, type`,
+    months[0],
+    endMonth,
+  );
+  return months.map((month) => ({
+    month,
+    income: rows.find((r) => r.month === month && r.type === 'income')?.total ?? 0,
+    expense: rows.find((r) => r.month === month && r.type === 'expense')?.total ?? 0,
+  }));
 }
 
 export async function monthlySummary(month: string): Promise<MonthlySummary> {
