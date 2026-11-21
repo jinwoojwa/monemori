@@ -19,7 +19,7 @@
     "id": "F003",
     "name": "구독 등록·수정·비활성화",
     "description": "구독 화면에 등록·수정·해지·삭제 기능 추가. repository 함수와 테스트 포함",
-    "status": "in_progress",
+    "status": "completed",
     "dependencies": [
       "F001"
     ]
