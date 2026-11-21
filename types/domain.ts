@@ -25,3 +25,9 @@ export type MonthlySummary = {
   expense: number;
   subscriptionExpense: number;
 };
+
+export type CategoryTotal = {
+  category: string;
+  total: number;
+  count: number;
+};

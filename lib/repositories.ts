@@ -5,7 +5,7 @@ import {
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { MonthlySummary, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, MonthlySummary, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -149,6 +149,18 @@ export async function deleteSubscription(id: number) {
   const database = await getDatabase();
   const result = await database.runAsync('DELETE FROM subscriptions WHERE id = ?', id);
   return result.changes > 0;
+}
+
+/** 해당 월의 유형별 카테고리 합계를 금액이 큰 순으로 돌려준다. 구독 고정비는 포함하지 않는다. */
+export async function categoryBreakdown(month: string, type: TransactionType): Promise<CategoryTotal[]> {
+  const database = await getDatabase();
+  return database.getAllAsync<CategoryTotal>(
+    `SELECT category, SUM(amount) as total, COUNT(*) as count FROM transactions
+     WHERE type = ? AND substr(occurred_at, 1, 7) = ?
+     GROUP BY category ORDER BY total DESC, category`,
+    type,
+    month,
+  );
 }
 
 export async function monthlySummary(month: string): Promise<MonthlySummary> {
