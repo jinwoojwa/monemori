@@ -3,14 +3,19 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Money, money } from '@/components/Money';
 import { Screen } from '@/components/Screen';
+import { currentMonth } from '@/lib/month';
 import { monthlySummary } from '@/lib/repositories';
 import type { MonthlySummary } from '@/types/domain';
 
-const month = new Date().toISOString().slice(0, 7);
-
 export default function HomeScreen() {
+  const [month, setMonth] = useState(currentMonth);
   const [summary, setSummary] = useState<MonthlySummary>({ income: 0, expense: 0, subscriptionExpense: 0 });
-  useFocusEffect(useCallback(() => { monthlySummary(month).then(setSummary); }, []));
+  // 화면에 돌아올 때마다 현재 월을 다시 계산한다. (앱을 켜 둔 채 월이 바뀌어도 반영)
+  useFocusEffect(useCallback(() => {
+    const now = currentMonth();
+    setMonth(now);
+    monthlySummary(now).then(setSummary);
+  }, []));
   const balance = summary.income - summary.expense;
 
   return <Screen>

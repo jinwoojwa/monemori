@@ -65,6 +65,42 @@ describe('monthlySummary', () => {
   });
 });
 
+describe('categoryBreakdown', () => {
+  it('해당 월·유형의 카테고리별 합계와 건수를 금액 큰 순으로 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const add = (amount: number, type: 'income' | 'expense', category: string, occurredAt: string) =>
+      repositories.addTransaction({ amount, type, category, occurredAt });
+    await add(5000, 'expense', '식비', '2026-11-01');
+    await add(7000, 'expense', '식비', '2026-11-20');
+    await add(30000, 'expense', '쇼핑', '2026-11-05');
+    await add(3000, 'expense', '교통', '2026-11-06');
+    await add(99999, 'expense', '식비', '2026-10-31');
+    await add(2000000, 'income', '급여', '2026-11-01');
+
+    expect(await repositories.categoryBreakdown('2026-11', 'expense')).toEqual([
+      { category: '쇼핑', total: 30000, count: 1 },
+      { category: '식비', total: 12000, count: 2 },
+      { category: '교통', total: 3000, count: 1 },
+    ]);
+    expect(await repositories.categoryBreakdown('2026-11', 'income')).toEqual([
+      { category: '급여', total: 2000000, count: 1 },
+    ]);
+  });
+
+  it('내역이 없으면 빈 배열을 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    expect(await repositories.categoryBreakdown('2026-11', 'expense')).toEqual([]);
+  });
+
+  it('합계가 같으면 카테고리 이름 순으로 정렬한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 1000, type: 'expense', category: '나', occurredAt: '2026-11-01' });
+    await repositories.addTransaction({ amount: 1000, type: 'expense', category: '가', occurredAt: '2026-11-02' });
+    const result = await repositories.categoryBreakdown('2026-11', 'expense');
+    expect(result.map((r) => r.category)).toEqual(['가', '나']);
+  });
+});
+
 describe('listSubscriptions', () => {
   it('결제일 순으로 camelCase 필드를 돌려준다', async () => {
     const { database, repositories } = await loadModulesWithFreshDatabase();
