@@ -1,5 +1,10 @@
 import { getDatabase } from '@/lib/database';
-import { validateTransactionInput, type TransactionInput } from '@/lib/validation';
+import {
+  validateSubscriptionInput,
+  validateTransactionInput,
+  type SubscriptionInput,
+  type TransactionInput,
+} from '@/lib/validation';
 import type { MonthlySummary, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
@@ -83,12 +88,67 @@ export async function deleteTransaction(id: number) {
   return result.changes > 0;
 }
 
+type SubscriptionRow = {
+  id: number;
+  name: string;
+  amount: number;
+  billingDay: number;
+  category: string;
+  isActive: number;
+  createdAt: string;
+};
+
 export async function listSubscriptions() {
   const database = await getDatabase();
-  return database.getAllAsync<Subscription>(
+  const rows = await database.getAllAsync<SubscriptionRow>(
     `SELECT id, name, amount, billing_day as billingDay, category,
-      is_active as isActive, created_at as createdAt FROM subscriptions ORDER BY billing_day`,
+      is_active as isActive, created_at as createdAt FROM subscriptions ORDER BY billing_day, id`,
   );
+  return rows.map((row): Subscription => ({ ...row, isActive: row.isActive === 1 }));
+}
+
+function normalizeSubscription(input: SubscriptionInput) {
+  const error = validateSubscriptionInput(input);
+  if (error) throw new Error(error);
+  const category = input.category?.trim();
+  return { ...input, name: input.name.trim(), category: category ? category : '구독' };
+}
+
+export async function addSubscription(input: SubscriptionInput) {
+  const value = normalizeSubscription(input);
+  const database = await getDatabase();
+  return database.runAsync(
+    'INSERT INTO subscriptions (name, amount, billing_day, category) VALUES (?, ?, ?, ?)',
+    value.name, value.amount, value.billingDay, value.category,
+  );
+}
+
+/** 수정된 행이 있으면 true, 해당 id가 없으면 false. 활성 상태는 바꾸지 않는다. */
+export async function updateSubscription(id: number, input: SubscriptionInput) {
+  const value = normalizeSubscription(input);
+  const database = await getDatabase();
+  const result = await database.runAsync(
+    'UPDATE subscriptions SET name = ?, amount = ?, billing_day = ?, category = ? WHERE id = ?',
+    value.name, value.amount, value.billingDay, value.category, id,
+  );
+  return result.changes > 0;
+}
+
+/** 구독을 해지(비활성)하거나 다시 활성화한다. 해당 id가 없으면 false. */
+export async function setSubscriptionActive(id: number, isActive: boolean) {
+  const database = await getDatabase();
+  const result = await database.runAsync(
+    'UPDATE subscriptions SET is_active = ? WHERE id = ?',
+    isActive ? 1 : 0, id,
+  );
+  return result.changes > 0;
+}
+
+/** 삭제된 행이 있으면 true, 해당 id가 없으면 false. */
+export async function deleteSubscription(id: number) {
+  const database = await getDatabase();
+  const result = await database.runAsync('DELETE FROM subscriptions WHERE id = ?', id);
+  return result.changes > 0;
 }
 
 export async function monthlySummary(month: string): Promise<MonthlySummary> {

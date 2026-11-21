@@ -10,7 +10,7 @@
     "id": "F002",
     "name": "내역 입력·수정·삭제·필터",
     "description": "내역 화면에 금액·카테고리·날짜·메모 입력 폼, 수정/삭제, 유형·카테고리·기간 필터 추가. repository 함수와 테스트 포함",
-    "status": "in_progress",
+    "status": "completed",
     "dependencies": [
       "F001"
     ]
@@ -18,8 +18,8 @@
   {
     "id": "F003",
     "name": "구독 등록·수정·비활성화",
-    "description": "구독 화면에 등록·수정·비활성화 기능 추가. 결제 예정 알림(expo-notifications) 연동",
-    "status": "pending",
+    "description": "구독 화면에 등록·수정·해지·삭제 기능 추가. repository 함수와 테스트 포함",
+    "status": "completed",
     "dependencies": [
       "F001"
     ]
@@ -60,6 +60,15 @@
     "dependencies": [
       "F001",
       "F006"
+    ]
+  },
+  {
+    "id": "F008",
+    "name": "구독 결제 예정 알림",
+    "description": "결제 예정 알림(expo-notifications) 연동. Expo Go 제약 여부를 SDK 58 문서로 확인하고 development build 필요 여부 판단",
+    "status": "pending",
+    "dependencies": [
+      "F003"
     ]
   }
 ]

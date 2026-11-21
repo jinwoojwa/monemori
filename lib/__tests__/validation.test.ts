@@ -1,4 +1,11 @@
-import { formatLocalDate, isValidDate, isValidMonth, parseAmount, validateTransactionInput } from '@/lib/validation';
+import {
+  formatLocalDate,
+  isValidDate,
+  isValidMonth,
+  parseAmount,
+  validateSubscriptionInput,
+  validateTransactionInput,
+} from '@/lib/validation';
 
 describe('parseAmount', () => {
   it.each([
@@ -48,6 +55,24 @@ describe('validateTransactionInput', () => {
     expect(validateTransactionInput({ ...valid, category: '  ' })).toContain('카테고리');
     expect(validateTransactionInput({ ...valid, occurredAt: '2026-02-30' })).toContain('날짜');
     expect(validateTransactionInput({ ...valid, type: 'etc' as never })).toContain('수입 또는 지출');
+  });
+});
+
+describe('validateSubscriptionInput', () => {
+  const valid = { name: '넷플릭스', amount: 17000, billingDay: 5 };
+
+  it('유효하면 null', () => {
+    expect(validateSubscriptionInput(valid)).toBeNull();
+    expect(validateSubscriptionInput({ ...valid, billingDay: 31 })).toBeNull();
+  });
+
+  it('각 필드 오류에 메시지를 돌려준다', () => {
+    expect(validateSubscriptionInput({ ...valid, name: '  ' })).toContain('이름');
+    expect(validateSubscriptionInput({ ...valid, amount: 0 })).toContain('금액');
+    expect(validateSubscriptionInput({ ...valid, amount: 1.5 })).toContain('금액');
+    expect(validateSubscriptionInput({ ...valid, billingDay: 0 })).toContain('결제일');
+    expect(validateSubscriptionInput({ ...valid, billingDay: 32 })).toContain('결제일');
+    expect(validateSubscriptionInput({ ...valid, billingDay: 1.5 })).toContain('결제일');
   });
 });
 

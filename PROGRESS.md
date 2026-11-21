@@ -3,12 +3,19 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 38개. CI(`verify`)도 통과.
-- 완료: F001(하네스), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
-- F002(내역 입력·수정·삭제·필터)는 구현·커밋 완료, 화면 수동 확인 대기 중 (`in_progress`).
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 51개. CI(`verify`)도 통과.
+- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
+- 대기: F004(리포트), F005(배포), F008(구독 알림, F003에서 분리).
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
+
+### 2026-11-21
+
+- F002: iOS 실기기(Expo Go)에서 내역 화면 수동 확인 완료 (추가·입력 검증·수정·삭제 Alert·필터·키보드/레이아웃·홈/리포트 연동·재실행 후 데이터 유지). 문제 없음 → `completed`.
+- Expo Go 실행 시 "Expo 계정 로그인 필요" 에러 발생: `npx expo login`(CLI)과 Expo Go 앱 양쪽에 같은 계정으로 로그인해 해결.
+
+- F003: `feat/f003-subscriptions` 브랜치 시작. 알림 제외한 구독 CRUD 구현: `validateSubscriptionInput`, repository `addSubscription`·`updateSubscription`·`setSubscriptionActive`(해지/재개)·`deleteSubscription`, `listSubscriptions`의 `isActive`를 boolean으로 변환(기존엔 0/1 숫자가 타입과 불일치). 구독 화면에 등록·수정·해지/재개·삭제 UI. 테스트 51개, verify 통과. 알림은 사용자 결정으로 F003에서 분리해 F008로 이동. iOS 실기기에서 구독 화면 수동 확인 완료 → `completed`.
 
 ### 2026-11-18
 
@@ -29,7 +36,7 @@
 - `feature_list.json` 작성 (README 로드맵 기반)
 - 커밋 4개로 정리 (스켈레톤 / 테스트 인프라 / 문서 / 추적 파일)
 - F006: `stop-verify.sh`, `check-commit-msg.js` 훅 추가 및 `.claude/settings.json` 등록
-- F002: `lib/validation.ts`, repository 검증 강제·`updateTransaction`·`deleteTransaction`·`listTransactions(필터)`·`listTransactionCategories`, 내역 화면 수정/삭제/필터. 테스트 38개.
+- F002: `lib/validation.ts`, repository 검증 강제·`updateTransaction`·`deleteTransaction`·`listTransactions(필터)`·`listTransactionCategories`, 내역 화면 수정/삭제/필터. 테스트 51개.
 - 웹 번들링 오류 수정: `metro.config.js`(wasm 에셋, COEP/COOP 헤더).
 - `@testing-library/react-native`는 react 19.3 peer 충돌(ERESOLVE)로 설치 실패, 화면 컴포넌트 테스트 보류.
 
@@ -47,6 +54,6 @@
 
 ## 다음 세션에서 할 일
 
-1. `npm start`로 내역 화면 수동 확인(추가·수정·삭제·필터) 후 F002를 completed로 변경
-2. README 점검·갱신
-3. F003 시작: 구독 등록·수정·비활성화 (`feat/f003-subscriptions` 브랜치)
+1. F003 PR 머지 확인 후 브랜치 정리
+2. README 점검·갱신 (Expo Go 실행 시 Expo 계정 로그인 필요하다는 안내 포함 검토)
+3. F008 알림(F003에서 분리): `expo-notifications`는 Expo Go 제약 가능성이 있어 SDK 58 문서 확인 후 development build 필요 여부 판단

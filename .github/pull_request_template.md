@@ -5,6 +5,7 @@
 ## 관련 태스크
 
 - feature_list.json: F00?
+- Closes #
 
 ## 검증
 

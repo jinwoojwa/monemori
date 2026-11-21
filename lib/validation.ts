@@ -39,6 +39,23 @@ export function validateTransactionInput(input: TransactionInput): string | null
   return null;
 }
 
+export type SubscriptionInput = {
+  name: string;
+  amount: number;
+  billingDay: number;
+  category?: string;
+};
+
+/** 문제가 있으면 사용자에게 보여줄 한국어 메시지를, 없으면 null을 돌려준다. */
+export function validateSubscriptionInput(input: SubscriptionInput): string | null {
+  if (!input.name.trim()) return '구독 이름을 입력해 주세요.';
+  if (!Number.isSafeInteger(input.amount) || input.amount <= 0) return '금액은 1원 이상의 정수여야 합니다.';
+  if (!Number.isInteger(input.billingDay) || input.billingDay < 1 || input.billingDay > 31) {
+    return '결제일은 1~31 사이의 정수여야 합니다.';
+  }
+  return null;
+}
+
 /** 기기 로컬 시간대 기준 YYYY-MM-DD. (toISOString은 UTC라 한국 새벽에 하루 어긋난다) */
 export function formatLocalDate(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
