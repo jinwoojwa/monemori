@@ -4,11 +4,16 @@
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
 - 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 38개. CI(`verify`)도 통과.
-- 완료: F001(하네스), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
-- F002(내역 입력·수정·삭제·필터)는 구현·커밋 완료, 화면 수동 확인 대기 중 (`in_progress`).
+- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
+- 대기: F003(구독), F004(리포트), F005(배포). F003은 바로 시작 가능.
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
+
+### 2026-11-21
+
+- F002: iOS 실기기(Expo Go)에서 내역 화면 수동 확인 완료 (추가·입력 검증·수정·삭제 Alert·필터·키보드/레이아웃·홈/리포트 연동·재실행 후 데이터 유지). 문제 없음 → `completed`.
+- Expo Go 실행 시 "Expo 계정 로그인 필요" 에러 발생: `npx expo login`(CLI)과 Expo Go 앱 양쪽에 같은 계정으로 로그인해 해결.
 
 ### 2026-11-18
 
@@ -47,6 +52,5 @@
 
 ## 다음 세션에서 할 일
 
-1. `npm start`로 내역 화면 수동 확인(추가·수정·삭제·필터) 후 F002를 completed로 변경
-2. README 점검·갱신
-3. F003 시작: 구독 등록·수정·비활성화 (`feat/f003-subscriptions` 브랜치)
+1. README 점검·갱신 (Expo Go 실행 시 Expo 계정 로그인 필요하다는 안내 포함 검토)
+2. F003 시작: 구독 등록·수정·비활성화 (`feat/f003-subscriptions` 브랜치). `expo-notifications`는 Expo Go 제약 가능성이 있어 SDK 58 문서 확인 후 development build 필요 여부 판단
