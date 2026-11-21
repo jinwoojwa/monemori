@@ -1,0 +1,82 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { barRatio, maxOf } from '@/lib/chart';
+import type { MonthlyTotal } from '@/types/domain';
+
+/** 가로 막대. ratio는 0~1. */
+export function HorizontalBar({ ratio, color }: { ratio: number; color: string }) {
+  return (
+    <View style={styles.track}>
+      <View style={[styles.fill, { width: `${Math.round(ratio * 100)}%`, backgroundColor: color }]} />
+    </View>
+  );
+}
+
+const CHART_HEIGHT = 120;
+
+/** 월별 수입·지출 세로 막대. 막대를 누르면 해당 월을 선택한다. */
+export function MonthlyTrendChart({
+  data,
+  selectedMonth,
+  onSelect,
+}: {
+  data: MonthlyTotal[];
+  selectedMonth: string;
+  onSelect: (month: string) => void;
+}) {
+  const max = maxOf(data.flatMap((d) => [d.income, d.expense]));
+  return (
+    <View>
+      <View style={styles.legend}>
+        <Legend color={INCOME_COLOR} label="수입" />
+        <Legend color={EXPENSE_COLOR} label="지출" />
+      </View>
+      <View style={styles.chart}>
+        {data.map((d) => {
+          const selected = d.month === selectedMonth;
+          return (
+            <Pressable
+              key={d.month}
+              onPress={() => onSelect(d.month)}
+              style={[styles.column, selected && styles.columnSelected]}
+              accessibilityLabel={`${d.month} 수입 ${d.income}원 지출 ${d.expense}원`}
+            >
+              <View style={styles.bars}>
+                <View style={[styles.bar, { height: Math.max(barRatio(d.income, max) * CHART_HEIGHT, d.income > 0 ? 2 : 0), backgroundColor: INCOME_COLOR }]} />
+                <View style={[styles.bar, { height: Math.max(barRatio(d.expense, max) * CHART_HEIGHT, d.expense > 0 ? 2 : 0), backgroundColor: EXPENSE_COLOR }]} />
+              </View>
+              <Text style={[styles.label, selected && styles.labelSelected]}>{Number(d.month.slice(5))}월</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={styles.legendItem}>
+      <View style={[styles.swatch, { backgroundColor: color }]} />
+      <Text style={styles.legendText}>{label}</Text>
+    </View>
+  );
+}
+
+export const INCOME_COLOR = '#177245';
+export const EXPENSE_COLOR = '#BE3030';
+
+const styles = StyleSheet.create({
+  track: { height: 8, borderRadius: 4, backgroundColor: '#EAECF0', overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4 },
+  legend: { flexDirection: 'row', gap: 12, marginBottom: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  swatch: { width: 10, height: 10, borderRadius: 2 },
+  legendText: { color: '#667085', fontSize: 12 },
+  chart: { flexDirection: 'row', justifyContent: 'space-between' },
+  column: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8 },
+  columnSelected: { backgroundColor: '#F2F4F7' },
+  bars: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+  bar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  label: { marginTop: 6, color: '#667085', fontSize: 12 },
+  labelSelected: { color: '#1D3557', fontWeight: '700' },
+});

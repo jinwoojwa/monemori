@@ -13,3 +13,8 @@ export function shiftMonth(month: string, delta: number): string {
   const nextMonth = (index % 12) + 1;
   return `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}`;
 }
+
+/** month가 현재 월보다 이후인지. YYYY-MM은 문자열 비교가 곧 시간순이다. */
+export function isFutureMonth(month: string, date: Date = new Date()): boolean {
+  return month > currentMonth(date);
+}

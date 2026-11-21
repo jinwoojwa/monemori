@@ -101,6 +101,41 @@ describe('categoryBreakdown', () => {
   });
 });
 
+describe('monthlyTotals', () => {
+  it('최근 N개월의 수입·지출을 오래된 달부터 돌려주고 빈 달은 0으로 채운다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const add = (amount: number, type: 'income' | 'expense', occurredAt: string) =>
+      repositories.addTransaction({ amount, type, category: '기타', occurredAt });
+    await add(1000, 'expense', '2026-11-03');
+    await add(2000, 'expense', '2026-11-20');
+    await add(5000, 'income', '2026-11-01');
+    await add(700, 'expense', '2026-09-15');
+    await add(9999, 'expense', '2026-07-31');
+    await add(9999, 'expense', '2026-12-01');
+
+    expect(await repositories.monthlyTotals('2026-11', 3)).toEqual([
+      { month: '2026-09', income: 0, expense: 700 },
+      { month: '2026-10', income: 0, expense: 0 },
+      { month: '2026-11', income: 5000, expense: 3000 },
+    ]);
+  });
+
+  it('연도 경계를 넘는 구간도 계산한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '기타', occurredAt: '2025-12-31' });
+    const result = await repositories.monthlyTotals('2026-02', 3);
+    expect(result.map((r) => r.month)).toEqual(['2025-12', '2026-01', '2026-02']);
+    expect(result[0].expense).toBe(100);
+  });
+
+  it('내역이 없으면 모두 0이다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const result = await repositories.monthlyTotals('2026-11');
+    expect(result).toHaveLength(6);
+    expect(result.every((r) => r.income === 0 && r.expense === 0)).toBe(true);
+  });
+});
+
 describe('listSubscriptions', () => {
   it('결제일 순으로 camelCase 필드를 돌려준다', async () => {
     const { database, repositories } = await loadModulesWithFreshDatabase();
