@@ -3,9 +3,9 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 58개. CI(`verify`)도 통과.
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 67개. CI(`verify`)도 통과.
 - 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
-- 진행 중: F004(리포트)를 4개 PR로 분할 — ①구독 지출 월별 계산(완료, PR #5) ②월 선택·카테고리 집계(진행) ③차트 ④CSV 내보내기.
+- 진행 중: F004(리포트)를 4개 PR로 분할 — ①구독 지출 월별 계산(완료, PR #5) ②월 선택·카테고리 집계(완료, PR #7) ③차트(진행) ④CSV 내보내기.
 - 대기: F005(배포), F008(구독 알림, F003에서 분리).
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
@@ -23,6 +23,8 @@
 - F003 PR #3 머지. squash된 브랜치에서 이어 작업해 충돌 → `rebase --onto`로 해결. 브랜치·이슈·PR 운영 규칙(최신 main에서 브랜치, 이슈 연동, Assignee, 유형 라벨)을 `docs/workflow.md`에 추가.
 - F004 시작, 4개 PR로 분할. ①: `monthlySummary`가 등록 월 이전의 달에는 구독 지출을 제외 (이슈 #4, PR #5 머지).
 - F004-②: 리포트에 월 선택(‹ ›, 이번 달로 이동)과 카테고리별 집계(지출/수입, 건수·비율) 추가. `lib/month.ts`(`currentMonth`, `shiftMonth`), `categoryBreakdown`. 홈·리포트의 현재 월을 UTC가 아닌 로컬 기준으로 수정(한국 새벽 월 경계 오류). iOS 실기기 확인 완료. 테스트 58개.
+
+- F004-③: 리포트에 차트 추가 — 최근 6개월 수입/지출 세로 막대(이번 달이 항상 마지막, 막대 탭으로 월 선택), 카테고리별 가로 비율 막대. 차트 라이브러리 없이 `View`로 구현(`components/Charts.tsx`, `lib/chart.ts`, `monthlyTotals`). 리포트는 미래 월로 이동 불가(`isFutureMonth`), 이번 달에는 "다음 달 예상 고정비" 카드 표시. 미래 날짜 입력은 막지 않음. iOS 실기기 확인 완료. 테스트 67개.
 
 ### 2026-11-18
 
