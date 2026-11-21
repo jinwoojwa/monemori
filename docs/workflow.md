@@ -22,7 +22,8 @@
 ### 브랜치 (GitHub Flow)
 
 - `main`은 항상 `npm run verify`가 통과하는 상태를 유지하고 직접 push하지 않는다.
-- 작업은 `main`에서 딴 단기 브랜치에서 하고 PR로 squash merge한다. 머지한 브랜치는 삭제한다.
+- 새 브랜치는 항상 최신 `main`에서 딴다. `git switch main && git pull` 후 `git switch -c <브랜치>`. squash merge된 브랜치에서 이어 작업하면 원본 커밋이 `main`에 다른 해시로 들어가 있어 충돌이 나므로, 머지한 브랜치는 이어 쓰지 않는다.
+- 작업은 단기 브랜치에서 하고 PR로 squash merge한다. 머지한 브랜치는 삭제한다.
 - 브랜치명은 `<type>/<짧은-설명>`이다. type은 커밋 타입과 같다. 예: `feat/f003-subscriptions`, `fix/web-wasm`.
 - 릴리스는 `main`에 `vX.Y.Z` 태그를 붙여 표시하고, 빌드는 EAS가 담당한다.
 - 저장소가 private 무료 플랜이면 브랜치 보호를 쓸 수 없으므로 `block-main-push.sh` 훅이 대신 막는다. CI 통과는 머지 전에 직접 확인한다.
@@ -40,8 +41,12 @@
 
 - PR 제목도 커밋 형식을 따른다. squash merge 시 이 제목이 커밋 제목이 된다.
 - PR 하나에는 논리 변경 하나만 담고, `.github/pull_request_template.md`를 채운다.
+- 작업(태스크)마다 이슈를 먼저 만들고 PR 본문에 `Closes #N`으로 연결한다.
+- 이슈와 PR에는 항상 Assignee를 지정한다(`gh issue|pr create --assignee @me`, 사후에는 `--add-assignee @me`).
+- 이슈와 PR에는 유형 라벨(`bug`, `feature`, `chore`, `docs`) 중 하나를 반드시 지정한다. 영역 라벨(`db`, `ui`, `web`)은 해당하면 추가한다. 유형은 커밋 타입과 맞춘다(`feat`→`feature`, `fix`→`bug`).
+- 진행 기록(`PROGRESS.md`, `feature_list.json`) 갱신은 별도 PR로 올리지 않고 다음 기능 PR에 합친다.
 - 머지 전에 CI(`.github/workflows/verify.yml`, Node 24)가 통과해야 한다.
-- 이슈는 `.github/ISSUE_TEMPLATE/`의 bug, feature 양식을 쓴다. 라벨: 유형(`bug`, `feature`, `chore`, `docs`), 영역(`db`, `ui`, `web`).
+- 이슈는 `.github/ISSUE_TEMPLATE/`의 bug, feature 양식을 쓴다. 양식은 유형 라벨을 자동으로 붙인다. 라벨: 유형(`bug`, `feature`, `chore`, `docs`), 영역(`db`, `ui`, `web`).
 
 ## 자동 가드레일 (훅)
 
