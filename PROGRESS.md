@@ -3,9 +3,10 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 51개. CI(`verify`)도 통과.
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 52개. CI(`verify`)도 통과.
 - 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
-- 대기: F004(리포트), F005(배포), F008(구독 알림, F003에서 분리).
+- 진행 중: F004(리포트)를 4개 PR로 분할 — ①구독 지출 월별 계산(진행) ②월 선택·카테고리 집계 ③차트 ④CSV 내보내기.
+- 대기: F005(배포), F008(구독 알림, F003에서 분리).
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
@@ -16,6 +17,11 @@
 - Expo Go 실행 시 "Expo 계정 로그인 필요" 에러 발생: `npx expo login`(CLI)과 Expo Go 앱 양쪽에 같은 계정으로 로그인해 해결.
 
 - F003: `feat/f003-subscriptions` 브랜치 시작. 알림 제외한 구독 CRUD 구현: `validateSubscriptionInput`, repository `addSubscription`·`updateSubscription`·`setSubscriptionActive`(해지/재개)·`deleteSubscription`, `listSubscriptions`의 `isActive`를 boolean으로 변환(기존엔 0/1 숫자가 타입과 불일치). 구독 화면에 등록·수정·해지/재개·삭제 UI. 테스트 51개, verify 통과. 알림은 사용자 결정으로 F003에서 분리해 F008로 이동. iOS 실기기에서 구독 화면 수동 확인 완료 → `completed`.
+
+### 2026-11-21 (이어서)
+
+- F003 PR #3 머지. squash된 브랜치에서 이어 작업해 충돌 → `rebase --onto`로 해결. 브랜치·이슈·PR 운영 규칙(최신 main에서 브랜치, 이슈 연동, Assignee, 유형 라벨)을 `docs/workflow.md`에 추가.
+- F004 시작, 4개 PR로 분할. ①: `monthlySummary`가 등록 월 이전의 달에는 구독 지출을 제외 (이슈 #4).
 
 ### 2026-11-18
 
@@ -42,7 +48,7 @@
 
 ## 알려진 이슈
 
-- `monthlySummary`의 `subscriptionExpense`가 월과 무관하게 활성 구독 전체를 합산한다 (F004에서 수정).
+- `subscriptionExpense`는 등록 월 이전의 달을 제외하지만, 구독 해지 이력을 저장하지 않아 과거 월도 현재 활성인 구독 기준이다. `created_at`은 UTC라 월 경계에서 하루 어긋날 수 있다.
 - `LATEST_SCHEMA_VERSION !== 1` 가드는 마이그레이션 추가 시 구조 변경이 필요하다.
 - 내역 화면(`transactions.tsx`)은 자동 테스트가 없다. RNTL이 react 19.3과 호환되는 버전이 나오면 추가한다.
 - `expo` CLI 명령(customize/export 등)이 `tsconfig.json`을 재포맷하고 `include`의 `.expo/types`, `expo-env.d.ts`를 지울 수 있다. 실행 후 `git diff tsconfig.json`을 확인해 되돌린다.

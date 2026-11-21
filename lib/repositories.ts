@@ -160,8 +160,11 @@ export async function monthlySummary(month: string): Promise<MonthlySummary> {
     FROM transactions WHERE substr(occurred_at, 1, 7) = ?`,
     month,
   );
+  // 해지 이력은 저장하지 않으므로 과거 월도 현재 활성인 구독 기준이다. 등록 월 이전의 달은 제외한다.
   const subscription = await database.getFirstAsync<{ total: number }>(
-    'SELECT COALESCE(SUM(amount), 0) as total FROM subscriptions WHERE is_active = 1',
+    `SELECT COALESCE(SUM(amount), 0) as total FROM subscriptions
+     WHERE is_active = 1 AND substr(created_at, 1, 7) <= ?`,
+    month,
   );
   return { income: row?.income ?? 0, expense: row?.expense ?? 0, subscriptionExpense: subscription?.total ?? 0 };
 }
