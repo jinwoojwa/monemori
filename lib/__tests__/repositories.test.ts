@@ -44,10 +44,24 @@ describe('monthlySummary', () => {
   it('활성 구독의 금액을 구독 지출로 합산한다', async () => {
     const { database, repositories } = await loadModulesWithFreshDatabase();
     const db = await database.getDatabase();
-    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, is_active) VALUES ('A', 10000, 5, 1)");
-    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, is_active) VALUES ('B', 5000, 10, 0)");
+    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, is_active, created_at) VALUES ('A', 10000, 5, 1, '2026-01-10 00:00:00')");
+    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, is_active, created_at) VALUES ('B', 5000, 10, 0, '2026-01-10 00:00:00')");
 
     expect((await repositories.monthlySummary('2026-11')).subscriptionExpense).toBe(10000);
+  });
+
+  it('구독 등록 월 이전의 달에는 구독 지출에서 제외하고 등록 월부터 합산한다', async () => {
+    const { database, repositories } = await loadModulesWithFreshDatabase();
+    const db = await database.getDatabase();
+    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, created_at) VALUES ('A', 10000, 5, '2026-03-15 09:00:00')");
+    await db.runAsync("INSERT INTO subscriptions (name, amount, billing_day, created_at) VALUES ('B', 3000, 20, '2026-05-01 00:00:00')");
+
+    const expense = async (month: string) => (await repositories.monthlySummary(month)).subscriptionExpense;
+    expect(await expense('2026-02')).toBe(0);
+    expect(await expense('2026-03')).toBe(10000);
+    expect(await expense('2026-04')).toBe(10000);
+    expect(await expense('2026-05')).toBe(13000);
+    expect(await expense('2027-01')).toBe(13000);
   });
 });
 
@@ -121,10 +135,10 @@ describe('구독 추가·수정·해지·삭제', () => {
 
     expect(await repositories.setSubscriptionActive(created.id, false)).toBe(true);
     expect((await repositories.listSubscriptions())[0].isActive).toBe(false);
-    expect((await repositories.monthlySummary('2026-11')).subscriptionExpense).toBe(0);
+    expect((await repositories.monthlySummary('2099-12')).subscriptionExpense).toBe(0);
 
     await repositories.setSubscriptionActive(created.id, true);
-    expect((await repositories.monthlySummary('2026-11')).subscriptionExpense).toBe(17000);
+    expect((await repositories.monthlySummary('2099-12')).subscriptionExpense).toBe(17000);
     expect(await repositories.setSubscriptionActive(9999, false)).toBe(false);
   });
 
