@@ -3,20 +3,22 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 9개.
-- F006(가드레일 훅) 완료: Stop 훅으로 verify 강제, 커밋 메시지 규칙 검사 훅.
-- F002(내역 입력·수정·삭제·필터) 구현 완료, 화면 수동 확인 대기 중 (`in_progress`).
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 38개. CI(`verify`)도 통과.
+- 완료: F001(하네스), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
+- F002(내역 입력·수정·삭제·필터)는 구현·커밋 완료, 화면 수동 확인 대기 중 (`in_progress`).
+- 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
 
-### 2026-11-17 (이어서)
+### 2026-11-18
 
-- F002: `lib/validation.ts`(금액·날짜·월 검증, 로컬 날짜), repository에 검증 강제·`updateTransaction`·`deleteTransaction`·`listTransactions(필터)`·`listTransactionCategories` 추가, 내역 화면에 날짜·메모 입력, 수정/삭제, 유형·카테고리·월 필터 추가. 테스트 38개 통과.
-- 웹 번들링 오류 수정: `expo-sqlite` 웹용 `metro.config.js` 추가 (wasm 에셋, COEP/COOP 헤더). `expo export --platform web` 번들링 성공 확인.
-- `@testing-library/react-native` 설치는 react 19.3 peer 충돌(ERESOLVE)로 실패해 화면 컴포넌트 테스트는 보류.
-
-- 커밋 4개로 정리 (스켈레톤 / 테스트 인프라 / 문서 / 추적 파일)
-- F006: `.claude/hooks/stop-verify.sh`, `.claude/hooks/check-commit-msg.js` 추가 및 `.claude/settings.json` 등록, `docs/workflow.md`에 설명 추가
+- F007: private 저장소 생성, description·topics·라벨 설정, squash merge만 허용, 머지 브랜치 자동 삭제.
+- `.github/`에 PR 템플릿, 버그·기능 이슈 양식, `verify` CI 워크플로(Node 24) 추가.
+- `.claude/hooks/block-main-push.sh` 추가: main에서 push 차단(원격에 main이 없는 최초 푸시는 허용).
+- `docs/workflow.md`에 Git 규칙(GitHub Flow, 커밋, PR·이슈) 추가.
+- 브랜치 보호는 무료 private 플랜이라 설정 불가(403). 훅이 대신한다.
+- 푸시 문제: SSH 호스트 키 검증 실패 → HTTPS로 전환하고 `gh auth setup-git` 적용. 워크플로 푸시를 위해 gh 토큰에 `workflow` 스코프 추가.
+- 커밋 정리 후 F002와 metro 설정을 별도 커밋으로 분리해 푸시.
 
 ### 2026-11-17
 
@@ -25,6 +27,11 @@
 - `scripts/verify.sh`, `npm run typecheck|test|verify` 스크립트 추가
 - tsconfig에 `types: ["jest", "node"]` 추가 (TS 6은 types 명시 필요)
 - `feature_list.json` 작성 (README 로드맵 기반)
+- 커밋 4개로 정리 (스켈레톤 / 테스트 인프라 / 문서 / 추적 파일)
+- F006: `stop-verify.sh`, `check-commit-msg.js` 훅 추가 및 `.claude/settings.json` 등록
+- F002: `lib/validation.ts`, repository 검증 강제·`updateTransaction`·`deleteTransaction`·`listTransactions(필터)`·`listTransactionCategories`, 내역 화면 수정/삭제/필터. 테스트 38개.
+- 웹 번들링 오류 수정: `metro.config.js`(wasm 에셋, COEP/COOP 헤더).
+- `@testing-library/react-native`는 react 19.3 peer 충돌(ERESOLVE)로 설치 실패, 화면 컴포넌트 테스트 보류.
 
 ## 알려진 이슈
 
@@ -35,9 +42,11 @@
 - 웹 배포 시에는 호스팅 서버에도 COEP/COOP 헤더가 필요하다 (현재는 dev 서버만 설정).
 - 삭제 확인은 `Alert` 버튼 콜백을 쓰므로 웹(react-native-web)에서는 동작하지 않는다 (모바일 우선).
 - 테스트 실행 시 `node:sqlite` ExperimentalWarning이 출력된다 (무해).
+- CI 통과를 머지 필수 조건으로 강제할 수 없다(무료 private 플랜). 머지 전 직접 확인한다.
+- `README.md`가 현재 상태(웹 실행, 개발 규칙 링크)와 맞는지 점검하지 않았다.
 
 ## 다음 세션에서 할 일
 
-1. F002 변경 커밋
-2. `npm start`로 내역 화면 수동 확인(추가·수정·삭제·필터) 후 F002를 completed로 변경
-3. F003 시작: 구독 등록·수정·비활성화
+1. `npm start`로 내역 화면 수동 확인(추가·수정·삭제·필터) 후 F002를 completed로 변경
+2. README 점검·갱신
+3. F003 시작: 구독 등록·수정·비활성화 (`feat/f003-subscriptions` 브랜치)

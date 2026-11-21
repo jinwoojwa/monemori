@@ -51,5 +51,15 @@
     "dependencies": [
       "F001"
     ]
+  },
+  {
+    "id": "F007",
+    "name": "Git·GitHub 운영 체계",
+    "description": "private 저장소 생성, GitHub Flow 규칙 문서화, PR·이슈 템플릿, verify CI, main 직접 push 차단 훅",
+    "status": "completed",
+    "dependencies": [
+      "F001",
+      "F006"
+    ]
   }
 ]

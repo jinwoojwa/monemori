@@ -25,7 +25,8 @@
 - 작업은 `main`에서 딴 단기 브랜치에서 하고 PR로 squash merge한다. 머지한 브랜치는 삭제한다.
 - 브랜치명은 `<type>/<짧은-설명>`이다. type은 커밋 타입과 같다. 예: `feat/f003-subscriptions`, `fix/web-wasm`.
 - 릴리스는 `main`에 `vX.Y.Z` 태그를 붙여 표시하고, 빌드는 EAS가 담당한다.
-- 저장소가 private 무료 플랜이면 브랜치 보호를 쓸 수 없으므로 `block-main-push.sh` 훅이 대신 막는다.
+- 저장소가 private 무료 플랜이면 브랜치 보호를 쓸 수 없으므로 `block-main-push.sh` 훅이 대신 막는다. CI 통과는 머지 전에 직접 확인한다.
+- 원격은 HTTPS이며 인증은 gh를 쓴다. 새 환경에서는 `gh auth login` 후 `gh auth setup-git`을 한 번 실행한다. 워크플로 파일을 푸시하려면 토큰에 `workflow` 스코프가 필요하다(`gh auth refresh -h github.com -s workflow`).
 
 ### 커밋
 
