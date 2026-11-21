@@ -63,6 +63,79 @@ describe('listSubscriptions', () => {
     expect(list.map((s) => s.name)).toEqual(['이름', '늦음']);
     expect(list[0]).toMatchObject({ billingDay: 3, category: '구독' });
   });
+
+  it('isActive를 boolean으로 변환한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription({ name: 'A', amount: 1000, billingDay: 1 });
+    const [item] = await repositories.listSubscriptions();
+    expect(item.isActive).toBe(true);
+  });
+});
+
+describe('구독 추가·수정·해지·삭제', () => {
+  const valid = { name: '넷플릭스', amount: 17000, billingDay: 5 };
+
+  it('추가하면 이름 공백을 제거하고 카테고리 기본값 구독을 적용한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription({ ...valid, name: '  넷플릭스  ', category: '  ' });
+    const [item] = await repositories.listSubscriptions();
+    expect(item).toMatchObject({ name: '넷플릭스', amount: 17000, billingDay: 5, category: '구독', isActive: true });
+  });
+
+  it.each([
+    ['빈 이름', { ...valid, name: ' ' }],
+    ['금액 0', { ...valid, amount: 0 }],
+    ['소수 금액', { ...valid, amount: 10.5 }],
+    ['결제일 0', { ...valid, billingDay: 0 }],
+    ['결제일 32', { ...valid, billingDay: 32 }],
+  ])('%s는 저장하지 않고 예외를 던진다', async (_name, input) => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await expect(repositories.addSubscription(input)).rejects.toThrow();
+    expect(await repositories.listSubscriptions()).toHaveLength(0);
+  });
+
+  it('수정은 활성 상태를 유지하고, 없는 id는 false를 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription(valid);
+    const [created] = await repositories.listSubscriptions();
+    await repositories.setSubscriptionActive(created.id, false);
+
+    expect(await repositories.updateSubscription(created.id, { ...valid, amount: 20000, billingDay: 10, category: '영상' })).toBe(true);
+    const [updated] = await repositories.listSubscriptions();
+    expect(updated).toMatchObject({ amount: 20000, billingDay: 10, category: '영상', isActive: false });
+    expect(await repositories.updateSubscription(9999, valid)).toBe(false);
+  });
+
+  it('잘못된 값으로 수정하면 예외를 던지고 기존 값을 유지한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription(valid);
+    const [created] = await repositories.listSubscriptions();
+    await expect(repositories.updateSubscription(created.id, { ...valid, amount: -1 })).rejects.toThrow();
+    expect((await repositories.listSubscriptions())[0].amount).toBe(17000);
+  });
+
+  it('해지하면 월 구독 지출에서 빠지고 다시 활성화하면 돌아온다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription(valid);
+    const [created] = await repositories.listSubscriptions();
+
+    expect(await repositories.setSubscriptionActive(created.id, false)).toBe(true);
+    expect((await repositories.listSubscriptions())[0].isActive).toBe(false);
+    expect((await repositories.monthlySummary('2026-11')).subscriptionExpense).toBe(0);
+
+    await repositories.setSubscriptionActive(created.id, true);
+    expect((await repositories.monthlySummary('2026-11')).subscriptionExpense).toBe(17000);
+    expect(await repositories.setSubscriptionActive(9999, false)).toBe(false);
+  });
+
+  it('삭제하면 목록에서 사라지고, 없는 id는 false를 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription(valid);
+    const [created] = await repositories.listSubscriptions();
+    expect(await repositories.deleteSubscription(created.id)).toBe(true);
+    expect(await repositories.listSubscriptions()).toHaveLength(0);
+    expect(await repositories.deleteSubscription(created.id)).toBe(false);
+  });
 });
 
 describe('addTransaction 검증', () => {
