@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
 import { initializeDatabase } from '@/lib/database';
 import { currentMonth, shiftMonth } from '@/lib/month';
@@ -8,6 +10,7 @@ import { clearAllTables } from '@/lib/testing/resetTables';
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () => require('@/lib/testing/fakeSqlite').createFakeDatabase(),
 }));
+jest.mock('@/lib/importCsv', () => ({ pickAndImportTransactionsCsv: jest.fn() }));
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }));
@@ -15,6 +18,7 @@ jest.mock('expo-router', () => ({
 beforeAll(initializeDatabase);
 beforeEach(clearAllTables);
 
+const mockImport = pickAndImportTransactionsCsv as jest.MockedFunction<typeof pickAndImportTransactionsCsv>;
 const title = (month: string) => `${month.replace('-', '년 ')}월 리포트`;
 
 describe('리포트 화면', () => {
@@ -66,5 +70,56 @@ describe('리포트 화면', () => {
   it('내역이 없는 달은 빈 상태 문구를 보여준다', async () => {
     await render(<ReportsScreen />);
     expect(await screen.findByText('이 달의 지출 내역이 없습니다.')).toBeTruthy();
+  });
+
+  describe('CSV 가져오기', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('성공하면 개수를 알리고 화면 데이터를 다시 불러온다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      expect(await screen.findByText('이 달의 지출 내역이 없습니다.')).toBeTruthy();
+
+      const month = currentMonth();
+      mockImport.mockImplementationOnce(async () => {
+        await addTransaction({ amount: 8000, type: 'expense', category: '가져온항목', occurredAt: `${month}-02` });
+        return { status: 'done', imported: 1, skipped: 2 };
+      });
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).toHaveBeenCalledWith('가져오기 완료', '1건을 추가했습니다. 이미 있는 2건은 건너뛰었습니다.');
+      expect(await screen.findByText('가져온항목')).toBeTruthy();
+    });
+
+    it('형식 오류는 내용과 함께 아무것도 가져오지 않았다고 알린다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      mockImport.mockResolvedValueOnce({ status: 'invalid', errors: ['3행: 금액은 1원 이상의 정수여야 합니다.'] });
+
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', expect.stringContaining('3행: 금액'));
+      expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', expect.stringContaining('아무 내역도 가져오지 않았습니다'));
+    });
+
+    it('취소하면 아무 알림도 띄우지 않는다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      mockImport.mockResolvedValueOnce({ status: 'canceled' });
+
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).not.toHaveBeenCalled();
+    });
+
+    it('예외가 나면 오류 Alert를 띄운다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      mockImport.mockRejectedValueOnce(new Error('파일을 읽지 못했습니다'));
+
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', '파일을 읽지 못했습니다');
+    });
   });
 });

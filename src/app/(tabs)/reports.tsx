@@ -6,6 +6,7 @@ import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@
 import { Screen } from '@/components/Screen';
 import { barRatio } from '@/lib/chart';
 import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import { exportTransactionsCsv } from '@/lib/shareCsv';
 import { formatLocalDate } from '@/lib/validation';
 import { categoryBreakdown, monthlySummary, monthlyTotals } from '@/lib/repositories';
@@ -21,16 +22,15 @@ export default function ReportsScreen() {
   const [trend, setTrend] = useState<MonthlyTotal[]>([]);
   const [nextMonthSubscription, setNextMonthSubscription] = useState(0);
 
-  useFocusEffect(
-    useCallback(() => {
-      monthlySummary(month).then(setSummary);
-      categoryBreakdown(month, breakdownType).then(setBreakdown);
-      // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
-      monthlyTotals(currentMonth()).then(setTrend);
-      // 구독 결제일·금액은 정해져 있으므로 다음 달 고정비만 예상으로 보여준다.
-      monthlySummary(shiftMonth(currentMonth(), 1)).then((next) => setNextMonthSubscription(next.subscriptionExpense));
-    }, [month, breakdownType]),
-  );
+  const load = useCallback(() => {
+    monthlySummary(month).then(setSummary);
+    categoryBreakdown(month, breakdownType).then(setBreakdown);
+    // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
+    monthlyTotals(currentMonth()).then(setTrend);
+    // 구독 결제일·금액은 정해져 있으므로 다음 달 고정비만 예상으로 보여준다.
+    monthlySummary(shiftMonth(currentMonth(), 1)).then((next) => setNextMonthSubscription(next.subscriptionExpense));
+  }, [month, breakdownType]);
+  useFocusEffect(load);
 
   async function exportCsv(scope: 'month' | 'all') {
     const fileName = scope === 'month' ? `monity-${month}.csv` : `monity-all-${formatLocalDate()}.csv`;
@@ -40,6 +40,27 @@ export default function ReportsScreen() {
       else if (result.status === 'unsupported') Alert.alert('내보낼 수 없습니다', '이 환경에서는 파일 공유를 지원하지 않습니다. iOS/Android 앱에서 사용해 주세요.');
     } catch (e) {
       Alert.alert('내보내지 못했습니다', e instanceof Error ? e.message : '알 수 없는 오류');
+    }
+  }
+
+  async function importCsv() {
+    try {
+      const outcome = await pickAndImportTransactionsCsv();
+      if (outcome.status === 'unsupported') {
+        Alert.alert('가져올 수 없습니다', '이 환경에서는 파일 가져오기를 지원하지 않습니다. iOS/Android 앱에서 사용해 주세요.');
+      } else if (outcome.status === 'invalid') {
+        Alert.alert('가져오지 못했습니다', `${outcome.errors.join('\n')}\n\n아무 내역도 가져오지 않았습니다.`);
+      } else if (outcome.status === 'done') {
+        Alert.alert(
+          '가져오기 완료',
+          outcome.skipped > 0
+            ? `${outcome.imported}건을 추가했습니다. 이미 있는 ${outcome.skipped}건은 건너뛰었습니다.`
+            : `${outcome.imported}건을 추가했습니다.`,
+        );
+        load();
+      }
+    } catch (e) {
+      Alert.alert('가져오지 못했습니다', e instanceof Error ? e.message : '알 수 없는 오류');
     }
   }
 
@@ -106,12 +127,18 @@ export default function ReportsScreen() {
         ))
       )}
 
-      <Text style={styles.subheading}>내보내기 (CSV)</Text>
+      <Text style={styles.subheading}>백업 · 복원 (CSV)</Text>
+      <Text style={styles.caption}>내보내기</Text>
       <View style={styles.chips}>
         <Chip label={`${month.replace('-', '년 ')}월 내역`} active={false} onPress={() => exportCsv('month')} />
         <Chip label="전체 내역" active={false} onPress={() => exportCsv('all')} />
       </View>
       <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 구독 목록은 포함하지 않습니다.</Text>
+      <Text style={styles.caption}>가져오기</Text>
+      <View style={styles.chips}>
+        <Chip label="CSV 파일에서 가져오기" active={false} onPress={importCsv} />
+      </View>
+      <Text style={styles.caption}>이 앱에서 내보낸 CSV만 가져올 수 있습니다. 이미 있는 내역은 건너뛰고, 형식 오류가 있으면 아무것도 가져오지 않습니다.</Text>
     </Screen>
   );
 }

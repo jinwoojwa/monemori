@@ -65,6 +65,70 @@ describe('monthlySummary', () => {
   });
 });
 
+describe('importTransactions', () => {
+  const row = (overrides: Partial<{ amount: number; category: string; memo: string; occurredAt: string }> = {}) => ({
+    amount: 5000,
+    type: 'expense' as const,
+    category: '식비',
+    memo: '',
+    occurredAt: '2026-11-01',
+    ...overrides,
+  });
+
+  it('내역을 추가하고 개수를 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const result = await repositories.importTransactions([row(), row({ category: '교통', memo: '버스' })]);
+
+    expect(result).toEqual({ imported: 2, skipped: 0 });
+    const list = await repositories.listTransactionsForExport();
+    expect(list).toHaveLength(2);
+    expect(list.find((t) => t.category === '교통')?.memo).toBe('버스');
+    expect(list.find((t) => t.category === '식비')?.memo).toBeNull();
+  });
+
+  it('같은 파일을 다시 가져와도 중복되지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const rows = [row(), row({ category: '교통' })];
+    await repositories.importTransactions(rows);
+
+    expect(await repositories.importTransactions(rows)).toEqual({ imported: 0, skipped: 2 });
+    expect(await repositories.listTransactionsForExport()).toHaveLength(2);
+  });
+
+  it('같은 내용의 내역이 여러 건이면 기존 개수를 넘는 만큼만 추가한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 5000, type: 'expense', category: '식비', occurredAt: '2026-11-01' });
+
+    const result = await repositories.importTransactions([row(), row(), row()]);
+
+    expect(result).toEqual({ imported: 2, skipped: 1 });
+    expect(await repositories.listTransactionsForExport()).toHaveLength(3);
+  });
+
+  it('유효하지 않은 값이 하나라도 있으면 아무것도 저장하지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await expect(repositories.importTransactions([row(), row({ amount: 0 })])).rejects.toThrow();
+    expect(await repositories.listTransactionsForExport()).toEqual([]);
+  });
+
+  it('저장 도중 실패하면 롤백한다', async () => {
+    const { database, repositories } = await loadModulesWithFreshDatabase();
+    const db = await database.getDatabase();
+    // 두 번째 행을 넣을 때 DB 제약 위반이 나도록 유형 CHECK를 우회할 수 없으므로, 트리거로 실패를 만든다.
+    await db.execAsync(
+      "CREATE TRIGGER fail_on_second BEFORE INSERT ON transactions WHEN NEW.category = '실패' BEGIN SELECT RAISE(ABORT, '강제 실패'); END;",
+    );
+
+    await expect(repositories.importTransactions([row(), row({ category: '실패' })])).rejects.toThrow('강제 실패');
+    expect(await repositories.listTransactionsForExport()).toEqual([]);
+  });
+
+  it('빈 배열은 아무것도 하지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    expect(await repositories.importTransactions([])).toEqual({ imported: 0, skipped: 0 });
+  });
+});
+
 describe('listTransactionsForExport', () => {
   it('개수 제한 없이 날짜 오름차순으로 돌려주고 월을 지정하면 해당 월만 돌려준다', async () => {
     const { repositories } = await loadModulesWithFreshDatabase();

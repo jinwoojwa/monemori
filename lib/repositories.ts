@@ -111,6 +111,49 @@ type SubscriptionRow = {
   createdAt: string;
 };
 
+export type ImportResult = { imported: number; skipped: number };
+
+/**
+ * 내역을 한 번에 가져온다(전체 성공 또는 전체 롤백). 이미 같은 내역(날짜·유형·카테고리·금액·메모)이 있으면
+ * 파일 안의 개수가 기존 개수를 넘는 만큼만 추가하므로 같은 파일을 다시 가져와도 중복되지 않는다.
+ */
+export async function importTransactions(inputs: TransactionInput[]): Promise<ImportResult> {
+  const values = inputs.map(normalizeInput);
+  const database = await getDatabase();
+  const key = (date: string, type: string, category: string, amount: number, memo: string | null) =>
+    JSON.stringify([date, type, category, amount, memo ?? '']);
+
+  const existing = new Map<string, number>();
+  const rows = await database.getAllAsync<TransactionRow>('SELECT * FROM transactions');
+  for (const row of rows) {
+    const k = key(row.occurred_at, row.type, row.category, row.amount, row.memo);
+    existing.set(k, (existing.get(k) ?? 0) + 1);
+  }
+
+  let imported = 0;
+  await database.execAsync('BEGIN TRANSACTION;');
+  try {
+    for (const value of values) {
+      const k = key(value.occurredAt, value.type, value.category, value.amount, value.memo);
+      const remaining = existing.get(k) ?? 0;
+      if (remaining > 0) {
+        existing.set(k, remaining - 1);
+        continue;
+      }
+      await database.runAsync(
+        'INSERT INTO transactions (amount, type, category, memo, occurred_at) VALUES (?, ?, ?, ?, ?)',
+        value.amount, value.type, value.category, value.memo, value.occurredAt,
+      );
+      imported++;
+    }
+    await database.execAsync('COMMIT;');
+  } catch (error) {
+    await database.execAsync('ROLLBACK;').catch(() => undefined);
+    throw error;
+  }
+  return { imported, skipped: values.length - imported };
+}
+
 export async function listSubscriptions() {
   const database = await getDatabase();
   const rows = await database.getAllAsync<SubscriptionRow>(
