@@ -6,7 +6,11 @@ const LATEST_SCHEMA_VERSION = 1;
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function getDatabase() {
-  databasePromise ??= SQLite.openDatabaseAsync(DATABASE_NAME);
+  databasePromise ??= SQLite.openDatabaseAsync(DATABASE_NAME).catch((error: unknown) => {
+    // 실패한 Promise를 캐시하면 재시도해도 계속 실패하므로 비운다.
+    databasePromise = null;
+    throw error;
+  });
   return databasePromise;
 }
 
@@ -18,7 +22,8 @@ export async function initializeDatabase() {
   const currentVersion = row?.user_version ?? 0;
 
   if (currentVersion < 1) {
-    await database.execAsync(`
+    try {
+      await database.execAsync(`
       BEGIN TRANSACTION;
       CREATE TABLE IF NOT EXISTS transactions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,6 +47,11 @@ export async function initializeDatabase() {
       PRAGMA user_version = 1;
       COMMIT;
     `);
+    } catch (error) {
+      // 중간에 실패하면 트랜잭션이 열린 채로 남아 재시도가 막히므로 되돌린다.
+      await database.execAsync('ROLLBACK;').catch(() => undefined);
+      throw error;
+    }
   }
 
   if (LATEST_SCHEMA_VERSION !== 1) {
