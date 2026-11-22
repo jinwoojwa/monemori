@@ -28,7 +28,7 @@
     "id": "F004",
     "name": "리포트 고도화",
     "description": "월 선택, 카테고리별 집계·차트, CSV 내보내기. 구독 지출 월별 계산 로직 수정 포함. 4개 PR로 분할: ①구독 지출 월별 계산 ②월 선택·카테고리 집계 ③차트 ④CSV 내보내기",
-    "status": "in_progress",
+    "status": "completed",
     "dependencies": [
       "F002",
       "F003"
