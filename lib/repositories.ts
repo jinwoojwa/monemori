@@ -43,6 +43,18 @@ export async function listTransactions(filter: TransactionFilter = {}) {
   return rows.map(toTransaction);
 }
 
+/** 내보내기용 내역 전체(월 지정 시 해당 월만). 개수 제한 없이 날짜 오름차순으로 돌려준다. */
+export async function listTransactionsForExport(month?: string) {
+  const database = await getDatabase();
+  const rows = month
+    ? await database.getAllAsync<TransactionRow>(
+        'SELECT * FROM transactions WHERE substr(occurred_at, 1, 7) = ? ORDER BY occurred_at, id',
+        month,
+      )
+    : await database.getAllAsync<TransactionRow>('SELECT * FROM transactions ORDER BY occurred_at, id');
+  return rows.map(toTransaction);
+}
+
 export function listRecentTransactions(limit = 20) {
   return listTransactions({ limit });
 }

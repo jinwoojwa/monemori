@@ -1,11 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
 import { Screen } from '@/components/Screen';
 import { barRatio } from '@/lib/chart';
 import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { exportTransactionsCsv } from '@/lib/shareCsv';
+import { formatLocalDate } from '@/lib/validation';
 import { categoryBreakdown, monthlySummary, monthlyTotals } from '@/lib/repositories';
 import type { CategoryTotal, MonthlySummary, MonthlyTotal, TransactionType } from '@/types/domain';
 
@@ -29,6 +31,17 @@ export default function ReportsScreen() {
       monthlySummary(shiftMonth(currentMonth(), 1)).then((next) => setNextMonthSubscription(next.subscriptionExpense));
     }, [month, breakdownType]),
   );
+
+  async function exportCsv(scope: 'month' | 'all') {
+    const fileName = scope === 'month' ? `monity-${month}.csv` : `monity-all-${formatLocalDate()}.csv`;
+    try {
+      const result = await exportTransactionsCsv(fileName, scope === 'month' ? month : undefined);
+      if (result.status === 'empty') Alert.alert('내보낼 내역이 없습니다', scope === 'month' ? '이 달에 기록된 내역이 없습니다.' : '기록된 내역이 없습니다.');
+      else if (result.status === 'unsupported') Alert.alert('내보낼 수 없습니다', '이 환경에서는 파일 공유를 지원하지 않습니다. iOS/Android 앱에서 사용해 주세요.');
+    } catch (e) {
+      Alert.alert('내보내지 못했습니다', e instanceof Error ? e.message : '알 수 없는 오류');
+    }
+  }
 
   const savings = summary.income - summary.expense;
   const typeTotal = breakdownType === 'expense' ? summary.expense : summary.income;
@@ -92,6 +105,13 @@ export default function ReportsScreen() {
           </View>
         ))
       )}
+
+      <Text style={styles.subheading}>내보내기 (CSV)</Text>
+      <View style={styles.chips}>
+        <Chip label={`${month.replace('-', '년 ')}월 내역`} active={false} onPress={() => exportCsv('month')} />
+        <Chip label="전체 내역" active={false} onPress={() => exportCsv('all')} />
+      </View>
+      <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 구독 목록은 포함하지 않습니다.</Text>
     </Screen>
   );
 }
