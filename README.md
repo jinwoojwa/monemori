@@ -7,16 +7,16 @@
 - **홈**: 이번 달 잔액, 수입, 지출, 구독 고정 지출 요약
 - **내역**: 수입·지출 입력, 수정, 삭제, 유형·카테고리·월 필터
 - **구독**: 정기 구독 등록, 수정, 해지/재개, 삭제
-- **리포트**: 월 선택, 최근 6개월 수입·지출 차트, 카테고리별 집계, 다음 달 예상 구독 고정비, 내역 CSV 내보내기
+- **리포트**: 월 선택, 최근 6개월 수입·지출 차트, 카테고리별 집계, 다음 달 예상 구독 고정비, 내역 CSV 내보내기·가져오기
 
-예정: 구독 결제 예정 알림, 데이터 가져오기(백업 복원), 배포 준비. 진행 상황은 [PROGRESS.md](PROGRESS.md), 태스크 목록은 [feature_list.json](feature_list.json)에 있습니다.
+예정: 구독 결제 예정 알림, 배포 준비. 진행 상황은 [PROGRESS.md](PROGRESS.md), 태스크 목록은 [feature_list.json](feature_list.json)에 있습니다.
 
 ## 기술 스택
 
 - React Native + Expo (SDK 58) + TypeScript
 - Expo Router (파일 기반 라우팅, 탭 4개)
 - `expo-sqlite` 로컬 데이터베이스, 스키마 버전은 `PRAGMA user_version`으로 관리
-- `expo-file-system`, `expo-sharing` (CSV 내보내기)
+- `expo-file-system`, `expo-sharing`, `expo-document-picker` (CSV 내보내기·가져오기)
 - 테스트: `jest-expo`, `@testing-library/react-native`
 
 ## 로컬 실행
@@ -28,7 +28,7 @@
 
 - 폰과 PC가 같은 Wi-Fi에 있어야 합니다. 연결되지 않으면 `npx expo start --tunnel`을 사용합니다.
 - "You need to be signed in to Expo go and expo CLI" 오류가 나오면 컴퓨터에서 `npx expo login`으로 로그인하고, Expo Go 앱에도 같은 Expo 계정으로 로그인합니다.
-- 웹(`npm run web`)은 레이아웃 확인용입니다. 삭제 확인 `Alert`와 CSV 내보내기는 동작하지 않습니다. 웹에서 SQLite를 쓰려면 호스팅 서버에 COEP/COOP 헤더가 필요합니다(개발 서버는 `metro.config.js`에서 설정).
+- 웹(`npm run web`)은 레이아웃 확인용입니다. 삭제 확인 `Alert`와 CSV 내보내기·가져오기는 동작하지 않습니다. 웹에서 SQLite를 쓰려면 호스팅 서버에 COEP/COOP 헤더가 필요합니다(개발 서버는 `metro.config.js`에서 설정).
 - 패키지를 추가하거나 `metro.config.js`, `app.json`을 바꾼 뒤에는 개발 서버를 다시 시작합니다. 캐시 문제가 의심되면 `npx expo start -c`를 사용합니다.
 
 ## 개발
@@ -62,4 +62,4 @@
 ## 알려진 한계
 
 - 구독 해지 이력을 저장하지 않아, 과거 월의 구독 고정비도 현재 활성인 구독 기준으로 계산됩니다.
-- 데이터는 기기 안에만 저장됩니다. 앱을 삭제하거나 기기를 바꾸면 사라지므로, 필요하면 리포트에서 CSV로 내보내 보관하세요. 가져오기는 아직 없습니다.
+- 데이터는 기기 안에만 저장됩니다. 앱을 삭제하거나 기기를 바꾸면 사라지므로, 리포트에서 CSV로 내보내 보관하고 필요할 때 가져오세요. 가져오기는 이 앱에서 내보낸 내역 CSV만 지원하며, 구독은 백업에 포함되지 않아 다시 등록해야 합니다.
