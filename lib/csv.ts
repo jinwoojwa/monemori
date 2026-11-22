@@ -1,3 +1,4 @@
+import { parseAmount, isValidDate, validateTransactionInput, type TransactionInput } from '@/lib/validation';
 import type { Transaction } from '@/types/domain';
 
 /** Excel이 UTF-8(한글)로 인식하도록 파일 맨 앞에 붙이는 BOM. */
@@ -26,4 +27,115 @@ export function transactionsToCsv(transactions: Transaction[]): string {
     ].join(','),
   );
   return [HEADER.join(','), ...rows].join('\r\n') + '\r\n';
+}
+
+/** RFC 4180 방식으로 CSV 텍스트를 레코드 배열로 나눈다. BOM과 CRLF/LF/CR을 처리하고 빈 줄은 건너뛴다. */
+export function parseCsv(input: string): string[][] {
+  const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
+  const records: string[][] = [];
+  let record: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+  let cellStarted = false;
+
+  const endCell = () => {
+    record.push(cell);
+    cell = '';
+    cellStarted = false;
+  };
+  const endRecord = () => {
+    endCell();
+    if (record.length > 1 || record[0] !== '') records.push(record);
+    record = [];
+  };
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"' && !cellStarted) {
+      inQuotes = true;
+      cellStarted = true;
+    } else if (ch === ',') {
+      endCell();
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      endRecord();
+    } else {
+      cell += ch;
+      cellStarted = true;
+    }
+  }
+  if (inQuotes) throw new Error('따옴표가 닫히지 않았습니다. 파일이 손상되었을 수 있습니다.');
+  if (cellStarted || cell !== '' || record.length > 0) endRecord();
+  return records;
+}
+
+/** csvCell이 붙인 수식 무력화용 작은따옴표를 되돌린다. */
+export function unescapeCsvText(text: string): string {
+  return /^'[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
+}
+
+export type CsvImportResult = { rows: TransactionInput[]; errors: string[] };
+
+const EXPECTED_HEADER = ['날짜', '유형', '카테고리', '금액', '메모'];
+const MAX_REPORTED_ERRORS = 5;
+
+/** 내보낸 CSV를 내역 입력값으로 변환한다. 오류가 하나라도 있으면 호출한 쪽이 전체를 거부해야 한다. */
+export function parseTransactionsCsv(text: string): CsvImportResult {
+  let records: string[][];
+  try {
+    records = parseCsv(text);
+  } catch (e) {
+    return { rows: [], errors: [e instanceof Error ? e.message : 'CSV를 읽지 못했습니다.'] };
+  }
+  if (records.length === 0) return { rows: [], errors: ['파일이 비어 있습니다.'] };
+
+  const header = records[0].map((h) => h.trim());
+  if (EXPECTED_HEADER.some((name, i) => header[i] !== name)) {
+    return { rows: [], errors: ['이 앱에서 내보낸 CSV가 아닙니다. 첫 줄이 "날짜,유형,카테고리,금액,메모"여야 합니다.'] };
+  }
+
+  const rows: TransactionInput[] = [];
+  const errors: string[] = [];
+  let omitted = 0;
+  const report = (message: string) => {
+    if (errors.length < MAX_REPORTED_ERRORS) errors.push(message);
+    else omitted++;
+  };
+
+  records.slice(1).forEach((cells, index) => {
+    const line = index + 2; // 헤더가 1행
+    if (cells.length < 4 || cells.length > 5) return report(`${line}행: 열 개수가 맞지 않습니다.`);
+    const [dateText, typeText, categoryText, amountText, memoText = ''] = cells;
+    const date = dateText.trim();
+    if (!isValidDate(date)) return report(`${line}행: 날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.`);
+    const type = typeText.trim() === '수입' ? 'income' : typeText.trim() === '지출' ? 'expense' : null;
+    if (!type) return report(`${line}행: 유형은 "수입" 또는 "지출"이어야 합니다.`);
+    const amount = parseAmount(amountText);
+    if (amount === null) return report(`${line}행: 금액은 1원 이상의 정수여야 합니다.`);
+    const input: TransactionInput = {
+      amount,
+      type,
+      category: unescapeCsvText(categoryText).trim(),
+      memo: unescapeCsvText(memoText),
+      occurredAt: date,
+    };
+    const error = validateTransactionInput(input);
+    if (error) return report(`${line}행: ${error}`);
+    rows.push(input);
+  });
+
+  if (omitted > 0) errors.push(`그 밖에 ${omitted}개 행에 오류가 더 있습니다.`);
+  if (errors.length === 0 && rows.length === 0) errors.push('가져올 내역이 없습니다.');
+  return { rows, errors };
 }
