@@ -3,7 +3,7 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 78개. CI(`verify`)도 통과.
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 95개. CI(`verify`)도 통과.
 - 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
 - 대기: F005(배포), F008(구독 알림, F003에서 분리, 가장 마지막에 구현).
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
@@ -12,6 +12,8 @@
 
 ### 2026-11-22
 
+- 화면 테스트 인프라: `@testing-library/react-native` 14.1.0·`test-renderer` 설치 성공(최신 버전이 react >=19 지원). `__tests__/screens/`에 구독·내역·리포트·루트 레이아웃 화면 테스트 17개 추가(`src/app/`에는 비라우트 코드를 둘 수 없어 루트에 배치). 파일당 인메모리 DB + 테스트마다 `clearAllTables`(`lib/testing/resetTables.ts`) 방식. 테스트 95개. 리포트의 미래 월 차단 로직을 망가뜨려 테스트가 실패함을 확인.
+- README 전면 갱신(기능, 실행 방법, Expo 계정 로그인 안내, 개발 명령, 문서 목록, 알려진 한계).
 - 미구현 점검 후 우선순위 정리(알림 F008은 마지막으로 미룸). 첫 작업으로 DB 초기화 오류 처리: 루트 레이아웃이 실패를 숨기던 것을 오류 화면+다시 시도로 변경, DB 열기 실패 Promise 캐시 제거, 마이그레이션 실패 시 `ROLLBACK`. 실패 후 재시도 복구 테스트 2개 추가(수정 전 코드에서 실패 확인). 테스트 78개.
 - 의존성 패치 업데이트(`npx expo install --fix`): expo 58.0.26, expo-router 58.0.32, expo-sqlite 58.0.18, jest-expo 58.0.15. `expo-doctor` 20/20 통과, verify 통과, iOS 실기기 확인 완료. `npm audit`의 moderate 취약점 27건은 하위 의존성의 기존 경고로 이번 변경과 무관(`audit fix --force`는 미실행).
 - F004-④: 리포트 하단에 CSV 내보내기(선택한 월 / 전체) 추가. `expo-file-system`(새 `File`/`Paths` API, SDK 58 문서 확인)·`expo-sharing`으로 캐시에 파일을 쓰고 공유 시트로 내보냄. Excel용 BOM, 수식 주입 방지(`=+-@` 시작 텍스트에 `'` 접두), 쉼표·따옴표·줄바꿈 이스케이프. 웹은 미지원 안내. iOS 실기기 확인 완료. 테스트 76개. → F004 완료.
@@ -41,7 +43,7 @@
 
 - `subscriptionExpense`는 등록 월 이전의 달을 제외하지만, 구독 해지 이력을 저장하지 않아 과거 월도 현재 활성인 구독 기준이다. `created_at`은 UTC라 월 경계에서 하루 어긋날 수 있다.
 - `LATEST_SCHEMA_VERSION !== 1` 가드는 마이그레이션 추가 시 구조 변경이 필요하다.
-- 내역 화면(`transactions.tsx`)은 자동 테스트가 없다. RNTL이 react 19.3과 호환되는 버전이 나오면 추가한다.
+- 화면 테스트는 내역·구독·리포트·루트 레이아웃만 있다. 홈 화면과 차트 컴포넌트(`Charts.tsx`)는 테스트가 없고, 파일 공유(`shareCsv.ts`)는 네이티브 모듈이라 수동 확인한다.
 - `expo` CLI 명령(customize/export 등)이 `tsconfig.json`을 재포맷하고 `include`의 `.expo/types`, `expo-env.d.ts`를 지울 수 있다. 실행 후 `git diff tsconfig.json`을 확인해 되돌린다.
 - 웹 배포 시에는 호스팅 서버에도 COEP/COOP 헤더가 필요하다 (현재는 dev 서버만 설정).
 - 삭제 확인은 `Alert` 버튼 콜백을 쓰므로 웹(react-native-web)에서는 동작하지 않는다 (모바일 우선).
@@ -53,9 +55,7 @@
 
 (알림 F008은 가장 마지막에 구현한다)
 
-1. README 갱신: 낡은 "초기 스켈레톤"·"다음 단계" 정리, `npm run verify`·개발 규칙·Expo 계정 로그인·CSV 내보내기 반영 (다음 PR에 합쳐도 됨)
-2. 화면 테스트 인프라 재시도: `@testing-library/react-native` 최신(14.x, peer `react >=19`) 설치 가능 여부 확인 후 내역·구독·리포트 화면 테스트 추가
-3. 백업/복원: CSV 가져오기 (로컬 전용 앱이라 앱 삭제·기기 변경 시 데이터 유실 위험)
-4. F005 배포 준비: 앱 아이콘(현재 Expo 기본 템플릿), `ios.bundleIdentifier`·`android.package`, `eas.json`, 개인정보 처리방침, 표시 이름, 다크 모드 여부
-5. F008 알림: `feature_list.json`의 F008 설명 참고
-6. (선택) 홈 화면 보강(최근 내역·다음 결제), 카테고리 선택·자동완성, 월간 리포트 PDF 공유
+1. 백업/복원: CSV 가져오기 (로컬 전용 앱이라 앱 삭제·기기 변경 시 데이터 유실 위험)
+2. F005 배포 준비: 앱 아이콘(현재 Expo 기본 템플릿), `ios.bundleIdentifier`·`android.package`, `eas.json`, 개인정보 처리방침, 표시 이름, 다크 모드 여부
+3. F008 알림: `feature_list.json`의 F008 설명 참고
+4. (선택) 홈 화면 보강(홈 화면 테스트 포함)(최근 내역·다음 결제), 카테고리 선택·자동완성, 월간 리포트 PDF 공유
