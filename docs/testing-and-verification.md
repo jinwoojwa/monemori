@@ -13,6 +13,10 @@
 - DB 테스트는 `lib/testing/fakeSqlite.ts`의 `loadModulesWithFreshDatabase()`를 쓴다. `expo-sqlite`를 Node 내장 `node:sqlite` 인메모리 DB로 대체하고 테스트마다 모듈 상태를 초기화하므로 실기기 없이 실제 SQL과 마이그레이션을 검증한다.
 - `lib/testing/`은 테스트 헬퍼 전용이며 `jest.config.js`에서 테스트 대상에서 제외한다.
 - UI 테스트는 `@testing-library/react-native`로 하고, 로직이 없는 단순 레이아웃은 생략할 수 있다.
+- 화면 테스트는 루트의 `__tests__/screens/*.test.tsx`에 둔다. `src/app/`에는 비라우트 코드를 둘 수 없어 화면 옆에 `__tests__/`를 만들면 라우트로 인식되기 때문이다.
+- 화면 테스트의 DB는 파일 상단에서 `expo-sqlite`를 `createFakeDatabase()`로 `jest.mock`하고, `beforeAll(initializeDatabase)`와 `beforeEach(clearAllTables)`(`lib/testing/resetTables.ts`)로 테스트마다 데이터를 비운다. `loadModulesWithFreshDatabase()`는 `jest.resetModules()`로 React 인스턴스를 갈라놓고, RNTL이 import 시점에 `beforeAll`/`afterAll`을 등록하므로 화면 테스트에는 쓰지 않는다.
+- `expo-router`는 `useFocusEffect`를 `useEffect`로 대체해 `jest.mock`한다. 화면 이름이 필터 칩 등에 중복되면 목록 항목에만 있는 텍스트(날짜 등)로 대상을 찾는다.
+- 테스트 대상 파일 이름 앞에 `@/src/app/...` 별칭으로 접근한다.
 
 ## 완료 전 검증 (필수)
 
