@@ -65,7 +65,7 @@
   {
     "id": "F008",
     "name": "구독 결제 예정 알림",
-    "description": "결제 예정 알림(expo-notifications) 연동. Expo Go 제약 여부를 SDK 58 문서로 확인하고 development build 필요 여부 판단",
+    "description": "결제 예정 알림(expo-notifications) 연동. 가장 마지막에 구현(사용자 결정). 시작 전 SDK 58 문서로 Expo Go 로컬 알림 지원 여부·월 반복 트리거의 29~31일 처리를 확인하고 development build 필요 여부 판단. 알림 시점(당일/하루 전)·시각(오전 9시 고정)·알림 식별자 저장 방식(구독 id 규칙화, 마이그레이션 회피)을 정한다",
     "status": "pending",
     "dependencies": [
       "F003"

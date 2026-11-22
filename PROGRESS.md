@@ -3,15 +3,16 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 76개. CI(`verify`)도 통과.
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 78개. CI(`verify`)도 통과.
 - 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F007(Git·GitHub 운영 체계).
-- 대기: F005(배포), F008(구독 알림, F003에서 분리).
+- 대기: F005(배포), F008(구독 알림, F003에서 분리, 가장 마지막에 구현).
 - 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
 
 ### 2026-11-22
 
+- 미구현 점검 후 우선순위 정리(알림 F008은 마지막으로 미룸). 첫 작업으로 DB 초기화 오류 처리: 루트 레이아웃이 실패를 숨기던 것을 오류 화면+다시 시도로 변경, DB 열기 실패 Promise 캐시 제거, 마이그레이션 실패 시 `ROLLBACK`. 실패 후 재시도 복구 테스트 2개 추가(수정 전 코드에서 실패 확인). 테스트 78개.
 - 의존성 패치 업데이트(`npx expo install --fix`): expo 58.0.26, expo-router 58.0.32, expo-sqlite 58.0.18, jest-expo 58.0.15. `expo-doctor` 20/20 통과, verify 통과, iOS 실기기 확인 완료. `npm audit`의 moderate 취약점 27건은 하위 의존성의 기존 경고로 이번 변경과 무관(`audit fix --force`는 미실행).
 - F004-④: 리포트 하단에 CSV 내보내기(선택한 월 / 전체) 추가. `expo-file-system`(새 `File`/`Paths` API, SDK 58 문서 확인)·`expo-sharing`으로 캐시에 파일을 쓰고 공유 시트로 내보냄. Excel용 BOM, 수식 주입 방지(`=+-@` 시작 텍스트에 `'` 접두), 쉼표·따옴표·줄바꿈 이스케이프. 웹은 미지원 안내. iOS 실기기 확인 완료. 테스트 76개. → F004 완료.
 - `npx expo install`이 `tsconfig.json`을 또 재포맷해 되돌림. `expo-doctor`: expo, expo-router, expo-sqlite, jest-expo가 패치 버전 하나씩 뒤처짐(이번 변경과 무관).
@@ -50,7 +51,11 @@
 
 ## 다음 세션에서 할 일
 
-1. README 점검·갱신 (Expo Go 실행 시 Expo 계정 로그인 필요하다는 안내 포함 검토)
-2. F008 알림(F003에서 분리): `expo-notifications`는 Expo Go 제약 가능성이 있어 SDK 58 문서 확인 후 development build 필요 여부 판단
-3. F005 배포 준비: 앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정
-4. (선택) 월간 리포트 PDF 공유 — 필요해지면 새 태스크로 등록
+(알림 F008은 가장 마지막에 구현한다)
+
+1. README 갱신: 낡은 "초기 스켈레톤"·"다음 단계" 정리, `npm run verify`·개발 규칙·Expo 계정 로그인·CSV 내보내기 반영 (다음 PR에 합쳐도 됨)
+2. 화면 테스트 인프라 재시도: `@testing-library/react-native` 최신(14.x, peer `react >=19`) 설치 가능 여부 확인 후 내역·구독·리포트 화면 테스트 추가
+3. 백업/복원: CSV 가져오기 (로컬 전용 앱이라 앱 삭제·기기 변경 시 데이터 유실 위험)
+4. F005 배포 준비: 앱 아이콘(현재 Expo 기본 템플릿), `ios.bundleIdentifier`·`android.package`, `eas.json`, 개인정보 처리방침, 표시 이름, 다크 모드 여부
+5. F008 알림: `feature_list.json`의 F008 설명 참고
+6. (선택) 홈 화면 보강(최근 내역·다음 결제), 카테고리 선택·자동완성, 월간 리포트 PDF 공유
