@@ -1,31 +1,65 @@
 # Monity
 
-개인 입력형 가계부 앱의 초기 스켈레톤입니다. 계좌 연동이나 서버 없이 기기 내 SQLite에 수입·지출 및 구독 데이터를 저장합니다.
+개인 입력형 가계부 앱입니다. 계좌 연동이나 서버 없이 기기 내 SQLite에 수입·지출과 구독 데이터를 저장합니다.
 
-## 포함된 기반
+## 기능
 
-- React Native + Expo + TypeScript
-- Expo Router 탭: 홈, 내역, 구독, 리포트
-- `expo-sqlite` 기반 로컬 데이터베이스
-- 스키마 버전(`PRAGMA user_version`)을 이용한 마이그레이션 출발점
+- **홈**: 이번 달 잔액, 수입, 지출, 구독 고정 지출 요약
+- **내역**: 수입·지출 입력, 수정, 삭제, 유형·카테고리·월 필터
+- **구독**: 정기 구독 등록, 수정, 해지/재개, 삭제
+- **리포트**: 월 선택, 최근 6개월 수입·지출 차트, 카테고리별 집계, 다음 달 예상 구독 고정비, 내역 CSV 내보내기
+
+예정: 구독 결제 예정 알림, 데이터 가져오기(백업 복원), 배포 준비. 진행 상황은 [PROGRESS.md](PROGRESS.md), 태스크 목록은 [feature_list.json](feature_list.json)에 있습니다.
+
+## 기술 스택
+
+- React Native + Expo (SDK 58) + TypeScript
+- Expo Router (파일 기반 라우팅, 탭 4개)
+- `expo-sqlite` 로컬 데이터베이스, 스키마 버전은 `PRAGMA user_version`으로 관리
+- `expo-file-system`, `expo-sharing` (CSV 내보내기)
+- 테스트: `jest-expo`, `@testing-library/react-native`
 
 ## 로컬 실행
 
-1. Node.js LTS와 Expo Go(iOS/Android)를 준비합니다.
-2. 프로젝트에서 의존성을 설치합니다: `npm install`
+1. Node.js LTS를 준비하고 폰에 Expo Go(iOS/Android)를 설치합니다.
+2. 의존성을 설치합니다: `npm install`
 3. 개발 서버를 시작합니다: `npm start`
-4. 터미널의 QR 코드를 Expo Go로 스캔하거나, `npm run ios` 또는 `npm run android`를 사용합니다.
+4. 터미널의 QR 코드를 Expo Go로 스캔합니다. 시뮬레이터는 터미널에서 `i`(iOS) 또는 `a`(Android)를 누릅니다.
+
+- 폰과 PC가 같은 Wi-Fi에 있어야 합니다. 연결되지 않으면 `npx expo start --tunnel`을 사용합니다.
+- "You need to be signed in to Expo go and expo CLI" 오류가 나오면 컴퓨터에서 `npx expo login`으로 로그인하고, Expo Go 앱에도 같은 Expo 계정으로 로그인합니다.
+- 웹(`npm run web`)은 레이아웃 확인용입니다. 삭제 확인 `Alert`와 CSV 내보내기는 동작하지 않습니다. 웹에서 SQLite를 쓰려면 호스팅 서버에 COEP/COOP 헤더가 필요합니다(개발 서버는 `metro.config.js`에서 설정).
+- 패키지를 추가하거나 `metro.config.js`, `app.json`을 바꾼 뒤에는 개발 서버를 다시 시작합니다. 캐시 문제가 의심되면 `npx expo start -c`를 사용합니다.
+
+## 개발
+
+| 명령 | 설명 |
+| --- | --- |
+| `npm run verify` | 타입체크, 린트, 테스트를 한 번에 실행. 작업 완료 전 반드시 통과해야 함 |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | `expo lint` |
+| `npm test` | `jest` |
+
+- 새 패키지는 `npm install`이 아니라 `npx expo install <package>`로 추가합니다.
+- `expo` CLI 명령이 `tsconfig.json`을 재포맷하는 경우가 있습니다. 실행 후 `git diff tsconfig.json`을 확인해 되돌립니다.
+- 작업 방식, 코드 규칙, Git·PR 규칙은 아래 문서를 따릅니다.
+
+| 문서 | 내용 |
+| --- | --- |
+| [CLAUDE.md](CLAUDE.md) | 프로젝트 규칙 개요 |
+| [docs/architecture.md](docs/architecture.md) | 디렉터리 구조, 계층, 데이터 모델, 마이그레이션 규칙 |
+| [docs/conventions.md](docs/conventions.md) | 코드·도메인·네이밍 규칙 |
+| [docs/testing-and-verification.md](docs/testing-and-verification.md) | 테스트 방침과 완료 전 검증 |
+| [docs/workflow.md](docs/workflow.md) | 작업 추적과 Git·이슈·PR 규칙 |
 
 ## 데이터 구조
 
-- `transactions`: 금액, 수입/지출 유형, 카테고리, 메모, 발생일
-- `subscriptions`: 구독명, 월 금액, 결제일, 카테고리, 활성 상태
+- `transactions`: 금액(정수 원 단위), 수입/지출 유형, 카테고리, 메모, 발생일
+- `subscriptions`: 구독명, 월 금액, 결제일, 카테고리, 활성 상태, 등록일
 
-초기화 및 마이그레이션은 `lib/database.ts`에 있습니다. 다음 버전을 추가할 때는 `LATEST_SCHEMA_VERSION`을 높이고, 현재 버전에서 새 버전으로 넘어가는 블록을 추가하세요.
+초기화와 마이그레이션은 `lib/database.ts`에 있습니다. 새 스키마 버전을 추가할 때는 `LATEST_SCHEMA_VERSION`을 높이고, 현재 버전에서 새 버전으로 넘어가는 블록을 추가하며, 이미 배포된 블록은 수정하지 않습니다. 마이그레이션을 추가하면 테스트도 함께 추가합니다.
 
-## 다음 단계
+## 알려진 한계
 
-1. 내역 화면에 날짜·메모 입력, 수정/삭제와 필터를 추가합니다.
-2. 구독 화면에 등록·수정·비활성화 기능 및 결제 예정 알림을 연결합니다.
-3. 월 선택, 카테고리별 집계/차트, CSV 내보내기를 리포트에 추가합니다.
-4. 앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정을 준비합니다.
+- 구독 해지 이력을 저장하지 않아, 과거 월의 구독 고정비도 현재 활성인 구독 기준으로 계산됩니다.
+- 데이터는 기기 안에만 저장됩니다. 앱을 삭제하거나 기기를 바꾸면 사라지므로, 필요하면 리포트에서 CSV로 내보내 보관하세요. 가져오기는 아직 없습니다.
