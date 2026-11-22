@@ -12,6 +12,7 @@
 
 ### 2026-11-22
 
+- 의존성 패치 업데이트(`npx expo install --fix`): expo 58.0.26, expo-router 58.0.32, expo-sqlite 58.0.18, jest-expo 58.0.15. `expo-doctor` 20/20 통과, verify 통과, iOS 실기기 확인 완료. `npm audit`의 moderate 취약점 27건은 하위 의존성의 기존 경고로 이번 변경과 무관(`audit fix --force`는 미실행).
 - F004-④: 리포트 하단에 CSV 내보내기(선택한 월 / 전체) 추가. `expo-file-system`(새 `File`/`Paths` API, SDK 58 문서 확인)·`expo-sharing`으로 캐시에 파일을 쓰고 공유 시트로 내보냄. Excel용 BOM, 수식 주입 방지(`=+-@` 시작 텍스트에 `'` 접두), 쉼표·따옴표·줄바꿈 이스케이프. 웹은 미지원 안내. iOS 실기기 확인 완료. 테스트 76개. → F004 완료.
 - `npx expo install`이 `tsconfig.json`을 또 재포맷해 되돌림. `expo-doctor`: expo, expo-router, expo-sqlite, jest-expo가 패치 버전 하나씩 뒤처짐(이번 변경과 무관).
 
@@ -49,8 +50,7 @@
 
 ## 다음 세션에서 할 일
 
-1. 의존성 패치 업데이트: `npx expo install --fix` 후 `expo-doctor`·verify (chore, 이슈 먼저)
-2. README 점검·갱신 (Expo Go 실행 시 Expo 계정 로그인 필요하다는 안내 포함 검토)
-3. F008 알림(F003에서 분리): `expo-notifications`는 Expo Go 제약 가능성이 있어 SDK 58 문서 확인 후 development build 필요 여부 판단
-4. F005 배포 준비: 앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정
-5. (선택) 월간 리포트 PDF 공유 — 필요해지면 새 태스크로 등록
+1. README 점검·갱신 (Expo Go 실행 시 Expo 계정 로그인 필요하다는 안내 포함 검토)
+2. F008 알림(F003에서 분리): `expo-notifications`는 Expo Go 제약 가능성이 있어 SDK 58 문서 확인 후 development build 필요 여부 판단
+3. F005 배포 준비: 앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정
+4. (선택) 월간 리포트 PDF 공유 — 필요해지면 새 태스크로 등록
