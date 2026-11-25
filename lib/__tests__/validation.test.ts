@@ -3,6 +3,7 @@ import {
   isValidDate,
   isValidMonth,
   parseAmount,
+  validateBudget,
   validateSubscriptionInput,
   validateTransactionInput,
 } from '@/lib/validation';
@@ -80,5 +81,18 @@ describe('formatLocalDate', () => {
   it('로컬 날짜를 YYYY-MM-DD로 만든다', () => {
     expect(formatLocalDate(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
     expect(formatLocalDate(new Date(2026, 10, 17, 23, 59))).toBe('2026-11-17');
+  });
+});
+
+describe('validateBudget', () => {
+  it('양의 정수는 통과시킨다', () => {
+    expect(validateBudget(1)).toBeNull();
+    expect(validateBudget(500000)).toBeNull();
+  });
+
+  it('0, 음수, 소수, NaN은 거부한다', () => {
+    for (const value of [0, -1, 1.5, Number.NaN, Infinity]) {
+      expect(validateBudget(value)).toContain('예산');
+    }
   });
 });

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { barRatio, maxOf } from '@/lib/chart';
 import type { MonthlyTotal } from '@/types/domain';
 
@@ -62,6 +64,47 @@ function Legend({ color, label }: { color: string; label: string }) {
   );
 }
 
+/** 도넛 차트. ratio는 0~1이며 12시 방향부터 시계 방향으로 채운다. 가운데에 children을 그린다. */
+export function DonutChart({
+  ratio,
+  color,
+  size = 160,
+  strokeWidth = 18,
+  children,
+}: {
+  ratio: number;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+  children?: ReactNode;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const filled = Math.min(Math.max(ratio, 0), 1) * circumference;
+  const center = size / 2;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Circle cx={center} cy={center} r={radius} stroke="#EAECF0" strokeWidth={strokeWidth} fill="none" />
+        {filled > 0 && (
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${circumference}`}
+            fill="none"
+            transform={`rotate(-90 ${center} ${center})`}
+          />
+        )}
+      </Svg>
+      <View style={styles.donutCenter} pointerEvents="none">{children}</View>
+    </View>
+  );
+}
+
 export const INCOME_COLOR = '#177245';
 export const EXPENSE_COLOR = '#BE3030';
 
@@ -78,5 +121,6 @@ const styles = StyleSheet.create({
   bars: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   label: { marginTop: 6, color: '#667085', fontSize: 12 },
+  donutCenter: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   labelSelected: { color: '#1D3557', fontWeight: '700' },
 });

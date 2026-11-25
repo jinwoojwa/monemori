@@ -418,3 +418,25 @@ describe('listTransactionCategories', () => {
     expect(await repositories.listTransactionCategories()).toEqual(['교통', '식비']);
   });
 });
+
+describe('월 예산', () => {
+  it('설정 전에는 null이고, 저장하면 조회되며, 다시 저장하면 덮어쓴다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    expect(await repositories.getMonthlyBudget()).toBeNull();
+
+    await repositories.setMonthlyBudget(500000);
+    expect(await repositories.getMonthlyBudget()).toBe(500000);
+
+    await repositories.setMonthlyBudget(700000);
+    expect(await repositories.getMonthlyBudget()).toBe(700000);
+  });
+
+  it('양의 정수가 아니면 저장을 거부하고 기존 값을 유지한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.setMonthlyBudget(500000);
+
+    await expect(repositories.setMonthlyBudget(0)).rejects.toThrow('예산');
+    await expect(repositories.setMonthlyBudget(1000.5)).rejects.toThrow('예산');
+    expect(await repositories.getMonthlyBudget()).toBe(500000);
+  });
+});

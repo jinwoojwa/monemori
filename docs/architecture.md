@@ -22,6 +22,7 @@
 ## 데이터 모델
 
 - `transactions`: `id`, `amount`(정수, > 0), `type`(`income`|`expense`), `category`, `memo`, `occurred_at`, `created_at`
+- `settings`: `key`(PK), `value`(TEXT). 앱 설정 키-값 저장소. 현재 키: `monthly_budget`(매월 동일한 월 예산, 정수 원)
 - `subscriptions`: `id`, `name`, `amount`(정수, > 0), `billing_day`(1~31), `category`(기본 `구독`), `is_active`(0/1), `created_at`
 
 ## 마이그레이션

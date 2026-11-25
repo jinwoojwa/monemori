@@ -1,6 +1,7 @@
 import { getDatabase } from '@/lib/database';
 import { shiftMonth } from '@/lib/month';
 import {
+  validateBudget,
   validateSubscriptionInput,
   validateTransactionInput,
   type SubscriptionInput,
@@ -253,4 +254,30 @@ export async function monthlySummary(month: string): Promise<MonthlySummary> {
     month,
   );
   return { income: row?.income ?? 0, expense: row?.expense ?? 0, subscriptionExpense: subscription?.total ?? 0 };
+}
+
+const MONTHLY_BUDGET_KEY = 'monthly_budget';
+
+/** 매월 동일하게 적용하는 월 예산(원). 설정하지 않았으면 null. */
+export async function getMonthlyBudget(): Promise<number | null> {
+  const database = await getDatabase();
+  const row = await database.getFirstAsync<{ value: string }>(
+    'SELECT value FROM settings WHERE key = ?',
+    MONTHLY_BUDGET_KEY,
+  );
+  if (!row) return null;
+  const value = Number(row.value);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** 월 예산을 저장한다. 양의 정수가 아니면 예외를 던진다. */
+export async function setMonthlyBudget(amount: number) {
+  const error = validateBudget(amount);
+  if (error) throw new Error(error);
+  const database = await getDatabase();
+  await database.runAsync(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    MONTHLY_BUDGET_KEY,
+    String(amount),
+  );
 }

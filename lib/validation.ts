@@ -61,3 +61,9 @@ export function formatLocalDate(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/** 월 예산 검증. 문제가 있으면 한국어 메시지를, 없으면 null을 돌려준다. */
+export function validateBudget(amount: number): string | null {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return '예산은 1원 이상의 정수여야 합니다.';
+  return null;
+}
