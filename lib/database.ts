@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 const DATABASE_NAME = 'monity.db';
-const LATEST_SCHEMA_VERSION = 1;
+const LATEST_SCHEMA_VERSION = 2;
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -54,7 +54,24 @@ export async function initializeDatabase() {
     }
   }
 
-  if (LATEST_SCHEMA_VERSION !== 1) {
+  if (currentVersion < 2) {
+    try {
+      await database.execAsync(`
+      BEGIN TRANSACTION;
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      PRAGMA user_version = 2;
+      COMMIT;
+    `);
+    } catch (error) {
+      await database.execAsync('ROLLBACK;').catch(() => undefined);
+      throw error;
+    }
+  }
+
+  if (LATEST_SCHEMA_VERSION !== 2) {
     throw new Error('새 마이그레이션을 추가해 주세요.');
   }
 }

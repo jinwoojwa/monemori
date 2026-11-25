@@ -1,7 +1,7 @@
 import { createFakeDatabase, loadModulesWithFreshDatabase } from '@/lib/testing/fakeSqlite';
 
 describe('initializeDatabase', () => {
-  it('스키마 버전을 1로 올리고 테이블을 만든다', async () => {
+  it('스키마 버전을 2로 올리고 테이블을 만든다', async () => {
     const { database } = await loadModulesWithFreshDatabase();
     const db = await database.getDatabase();
 
@@ -10,8 +10,26 @@ describe('initializeDatabase', () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
 
-    expect(version?.user_version).toBe(1);
-    expect(tables.map((t) => t.name)).toEqual(['subscriptions', 'transactions']);
+    expect(version?.user_version).toBe(2);
+    expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
+  });
+
+  it('v1 DB를 v2로 올리면 settings 테이블이 생기고 기존 내역은 유지된다', async () => {
+    const { database } = await loadModulesWithFreshDatabase();
+    const db = await database.getDatabase();
+    await db.execAsync(
+      "INSERT INTO transactions (amount, type, category, occurred_at) VALUES (1000, 'expense', '식비', '2026-11-01')",
+    );
+    // v1 상태(settings 없음)로 되돌린 뒤 다시 초기화한다.
+    await db.execAsync('DROP TABLE settings; PRAGMA user_version = 1;');
+
+    await database.initializeDatabase();
+
+    const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+    const count = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) as n FROM transactions');
+    await db.runAsync("INSERT INTO settings (key, value) VALUES ('monthly_budget', '1')");
+    expect(version?.user_version).toBe(2);
+    expect(count?.n).toBe(1);
   });
 
   it('여러 번 호출해도 안전하다', async () => {
@@ -75,7 +93,7 @@ describe('초기화 실패 복구', () => {
     const tables = await db.getAllAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
-    expect(version?.user_version).toBe(1);
-    expect(tables.map((t) => t.name)).toEqual(['subscriptions', 'transactions']);
+    expect(version?.user_version).toBe(2);
+    expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
   });
 });

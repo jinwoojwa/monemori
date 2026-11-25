@@ -8,3 +8,19 @@ export function barRatio(value: number, max: number): number {
 export function maxOf(values: number[]): number {
   return values.reduce((max, v) => (v > max ? v : max), 0);
 }
+
+export type BudgetUsage = {
+  /** 도넛에 채울 비율(0~1). 예산을 넘겨도 1에서 멈춘다. */
+  ratio: number;
+  /** 소진율 정수 퍼센트. 예산을 넘기면 100을 넘을 수 있다. */
+  percent: number;
+  over: boolean;
+  /** 예산에서 남은 금액. 초과하면 음수. */
+  remaining: number;
+};
+
+/** 예산 대비 지출 소진율. 예산은 양수여야 한다. */
+export function budgetUsage(spent: number, budget: number): BudgetUsage {
+  const raw = budget > 0 ? Math.max(spent, 0) / budget : 0;
+  return { ratio: Math.min(raw, 1), percent: Math.round(raw * 100), over: spent > budget, remaining: budget - spent };
+}
