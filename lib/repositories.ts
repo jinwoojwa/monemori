@@ -89,15 +89,15 @@ function normalizeInput(input: TransactionInput) {
   const error = validateTransactionInput(input);
   if (error) throw new Error(error);
   const memo = input.memo?.trim();
-  return { ...input, category: input.category.trim(), memo: memo ? memo : null };
+  return { ...input, category: input.category.trim(), memo: memo ? memo : null, satisfaction: input.satisfaction ?? null };
 }
 
 export async function addTransaction(input: TransactionInput) {
   const value = normalizeInput(input);
   const database = await getDatabase();
   return database.runAsync(
-    'INSERT INTO transactions (amount, type, category, memo, occurred_at) VALUES (?, ?, ?, ?, ?)',
-    value.amount, value.type, value.category, value.memo, value.occurredAt,
+    'INSERT INTO transactions (amount, type, category, memo, satisfaction, occurred_at) VALUES (?, ?, ?, ?, ?, ?)',
+    value.amount, value.type, value.category, value.memo, value.satisfaction, value.occurredAt,
   );
 }
 
@@ -106,8 +106,8 @@ export async function updateTransaction(id: number, input: TransactionInput) {
   const value = normalizeInput(input);
   const database = await getDatabase();
   const result = await database.runAsync(
-    'UPDATE transactions SET amount = ?, type = ?, category = ?, memo = ?, occurred_at = ? WHERE id = ?',
-    value.amount, value.type, value.category, value.memo, value.occurredAt, id,
+    'UPDATE transactions SET amount = ?, type = ?, category = ?, memo = ?, satisfaction = ?, occurred_at = ? WHERE id = ?',
+    value.amount, value.type, value.category, value.memo, value.satisfaction, value.occurredAt, id,
   );
   return result.changes > 0;
 }
@@ -159,8 +159,8 @@ export async function importTransactions(inputs: TransactionInput[]): Promise<Im
         continue;
       }
       await database.runAsync(
-        'INSERT INTO transactions (amount, type, category, memo, occurred_at) VALUES (?, ?, ?, ?, ?)',
-        value.amount, value.type, value.category, value.memo, value.occurredAt,
+        'INSERT INTO transactions (amount, type, category, memo, satisfaction, occurred_at) VALUES (?, ?, ?, ?, ?, ?)',
+        value.amount, value.type, value.category, value.memo, value.satisfaction, value.occurredAt,
       );
       imported++;
     }

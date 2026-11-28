@@ -3,17 +3,19 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View 
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPickerModal } from '@/components/CategoryPickerModal';
 import { DatePickerModal } from '@/components/DatePickerModal';
-import { CloseIcon } from '@/components/Icons';
+import { CloseIcon, SatisfactionIcon } from '@/components/Icons';
 import { defaultCategories } from '@/constants/categories';
 import { colors, radius } from '@/constants/theme';
 import { daysAgoString, formatDateLabel, todayString } from '@/lib/date';
 import { formatAmountInput } from '@/lib/format';
+import { SATISFACTIONS, SATISFACTION_LABELS } from '@/lib/satisfaction';
 import { addTransaction, deleteTransaction, updateTransaction } from '@/lib/repositories';
 import { useKeyboardHeight } from '@/lib/useKeyboardHeight';
 import { parseAmount, validateTransactionInput } from '@/lib/validation';
-import type { Transaction, TransactionType } from '@/types/domain';
+import type { Satisfaction, Transaction, TransactionType } from '@/types/domain';
 
 const DEFAULT_CATEGORY = '식비';
+const FORM_GAP = 22;
 
 const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'expense', label: '지출' },
@@ -74,6 +76,8 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
   const [category, setCategory] = useState(editing?.category ?? DEFAULT_CATEGORY);
   const [date, setDate] = useState(editing?.occurredAt ?? todayString());
   const [memo, setMemo] = useState(editing?.memo ?? '');
+  // 지출 만족도: 기본은 미선택이고, 같은 알약을 다시 누르면 해제된다. 수입에는 없다.
+  const [satisfaction, setSatisfaction] = useState<Satisfaction | null>(editing?.satisfaction ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const keyboardHeight = useKeyboardHeight();
@@ -86,13 +90,14 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
 
   function selectType(next: TransactionType) {
     setType(next);
+    if (next === 'income') setSatisfaction(null);
     // 이전 유형의 카테고리가 남지 않도록, 새 유형에 없는 카테고리면 첫 기본 카테고리로 바꾼다.
     const options = categoryOptions(next, editing);
     if (!options.includes(category)) setCategory(options[0]);
   }
 
   async function save() {
-    const input = { amount: parseAmount(amount) ?? 0, type, category, memo, occurredAt: date };
+    const input = { amount: parseAmount(amount) ?? 0, type, category, memo, occurredAt: date, satisfaction: type === 'expense' ? satisfaction : null };
     const error = validateTransactionInput(input);
     if (error) {
       Alert.alert('입력을 확인해 주세요', error);
@@ -126,7 +131,7 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
             </Pressable>
           </View>
         </View>
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled" testID="form-scroll">
           <View style={styles.typeRow}>
             {TYPE_OPTIONS.map((option) => (
               <Pressable
@@ -174,7 +179,8 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
             onSelect={setCategory}
             onClose={() => setPickerOpen(false)}
           />
-          {/* 날짜: 오늘·어제·그제 빠른 선택 칩과, 누르면 달력 시트가 열리는 한 줄 필드(요일 표시). */}
+          {/* 날짜: 오늘·어제·그제 빠른 선택 칩과, 누르면 달력 시트가 열리는 한 줄 필드(요일 표시). 칩과 필드는 한 묶음이라 서로 가깝게 둔다. */}
+          <View style={styles.dateBlock}>
           <View style={styles.quickRow}>
             {quickDates.map((q) => (
               <Pressable
@@ -200,6 +206,30 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
             <Text style={styles.categoryArrow}>›</Text>
           </Pressable>
           <DatePickerModal visible={dateOpen} selected={date} onSelect={setDate} onClose={() => setDateOpen(false)} />
+          </View>
+          {type === 'expense' && (
+            <View style={styles.satisfactionBlock} testID="satisfaction-section">
+              <Text style={styles.satisfactionLabel}>이 지출, 어땠나요?</Text>
+              <View style={styles.satisfactionRow}>
+                {SATISFACTIONS.map((value) => {
+                  const selected = satisfaction === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      onPress={() => setSatisfaction(selected ? null : value)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`만족도 ${SATISFACTION_LABELS[value]} 선택`}
+                      accessibilityState={{ selected }}
+                      style={[styles.satisfactionPill, selected && styles.satisfactionPillActive]}
+                    >
+                      <SatisfactionIcon value={value} color={selected ? colors.onPrimary : colors.textStrong} size={18} />
+                      <Text style={[styles.satisfactionText, selected && styles.satisfactionTextActive]}>{SATISFACTION_LABELS[value]}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
           <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" placeholderTextColor={colors.textSubtle} style={styles.input} />
         </ScrollView>
 
@@ -235,7 +265,9 @@ const styles = StyleSheet.create({
   title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '600', color: colors.text },
   closeButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
-  form: { padding: 20, gap: 12 },
+  // 입력 항목(유형, 금액, 카테고리, 날짜, 만족도, 메모) 사이의 간격. 한 묶음인 항목(날짜 칩+필드, 만족도 제목+알약)은 안쪽 간격을 따로 작게 둔다.
+  form: { padding: 20, paddingBottom: 28, gap: FORM_GAP },
+  dateBlock: { gap: 8 },
   typeRow: { flexDirection: 'row', gap: 8 },
   typePill: { flex: 1, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' },
   typePillActive: { backgroundColor: colors.primary },
@@ -246,6 +278,13 @@ const styles = StyleSheet.create({
   categoryField: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   categoryName: { flex: 1, fontSize: 16, color: colors.text },
   categoryArrow: { fontSize: 22, color: colors.textMuted },
+  satisfactionBlock: { gap: 8 },
+  satisfactionLabel: { fontSize: 14, color: colors.textMuted },
+  satisfactionRow: { flexDirection: 'row', gap: 8 },
+  satisfactionPill: { flex: 1, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  satisfactionPillActive: { backgroundColor: colors.primary },
+  satisfactionText: { fontSize: 13, color: colors.textStrong },
+  satisfactionTextActive: { color: colors.onPrimary, fontWeight: '600' },
   quickRow: { flexDirection: 'row', gap: 8 },
   quickChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   quickChipActive: { backgroundColor: colors.primary },

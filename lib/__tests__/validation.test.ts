@@ -84,6 +84,27 @@ describe('formatLocalDate', () => {
   });
 });
 
+describe('validateTransactionInput 만족도', () => {
+  const expense = { amount: 1000, type: 'expense' as const, category: '식비', occurredAt: '2026-11-01' };
+
+  it('지출의 만족도 1~3과 비움(null·undefined)을 허용한다', () => {
+    for (const satisfaction of [1, 2, 3, null, undefined] as const) {
+      expect(validateTransactionInput({ ...expense, satisfaction })).toBeNull();
+    }
+  });
+
+  it('1~3이 아닌 값은 거부한다', () => {
+    for (const satisfaction of [0, 4, -1, 1.5, '2'] as unknown[]) {
+      expect(validateTransactionInput({ ...expense, satisfaction: satisfaction as never })).toContain('만족도');
+    }
+  });
+
+  it('수입에는 만족도를 둘 수 없다', () => {
+    expect(validateTransactionInput({ ...expense, type: 'income', category: '급여', satisfaction: 3 })).toContain('수입');
+    expect(validateTransactionInput({ ...expense, type: 'income', category: '급여', satisfaction: null })).toBeNull();
+  });
+});
+
 describe('validateBudget', () => {
   it('양의 정수는 통과시킨다', () => {
     expect(validateBudget(1)).toBeNull();

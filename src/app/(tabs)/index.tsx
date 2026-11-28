@@ -62,7 +62,7 @@ function RecentItem({ transaction: t, divider }: { transaction: Transaction; div
       <Text style={styles.itemTitle}>{t.category}</Text>
       <Text style={styles.label} numberOfLines={1}>{t.occurredAt}{t.memo ? ` · ${t.memo}` : ''}</Text>
     </View>
-    <Text style={styles.itemAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isIncome ? '+' : '-'}{money(t.amount)}</Text>
+    <Text style={[styles.itemAmount, isIncome && styles.incomeAmount]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isIncome ? '+' : '-'}{money(t.amount)}</Text>
   </View>;
 }
 
@@ -98,4 +98,6 @@ const styles = StyleSheet.create({
   itemMain: { flex: 1, gap: 4 },
   itemTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   itemAmount: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: colors.text },
+  // 수입만 색을 입힌다. 대부분인 지출은 본문색으로 두어 목록을 차분하게 유지한다.
+  incomeAmount: { color: colors.incomeText },
 });

@@ -1,4 +1,5 @@
-import type { TransactionType } from '@/types/domain';
+import { isSatisfaction } from '@/lib/satisfaction';
+import type { Satisfaction, TransactionType } from '@/types/domain';
 
 export type TransactionInput = {
   amount: number;
@@ -6,6 +7,8 @@ export type TransactionInput = {
   category: string;
   memo?: string;
   occurredAt: string;
+  /** 지출 만족도. 수입에는 둘 수 없고, 비우면(null/undefined) 미평가다. */
+  satisfaction?: Satisfaction | null;
 };
 
 /** "12,000" 같은 입력을 양의 정수로 변환한다. 유효하지 않으면 null. */
@@ -36,6 +39,10 @@ export function validateTransactionInput(input: TransactionInput): string | null
   if (input.type !== 'income' && input.type !== 'expense') return '수입 또는 지출을 선택해 주세요.';
   if (!input.category.trim()) return '카테고리가 필요합니다.';
   if (!isValidDate(input.occurredAt)) return '날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.';
+  if (input.satisfaction != null) {
+    if (!isSatisfaction(input.satisfaction)) return '만족도는 아쉬워요, 보통이에요, 만족해요 중 하나여야 합니다.';
+    if (input.type === 'income') return '수입에는 만족도를 입력할 수 없습니다.';
+  }
   return null;
 }
 

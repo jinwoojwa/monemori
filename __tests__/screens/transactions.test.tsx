@@ -450,6 +450,113 @@ describe('내역 화면', () => {
     }
   });
 
+  it('입력 항목 사이에 넉넉한 간격이 있고, 한 묶음인 항목은 안쪽 간격이 더 작다', async () => {
+    await render(<TransactionsScreen />);
+    await openAdd();
+
+    const formGap = StyleSheet.flatten(screen.getByTestId('form-scroll').props.contentContainerStyle).gap;
+    const dateGroupGap = StyleSheet.flatten(screen.getByTestId('date-field').parent!.props.style).gap;
+
+    // 항목 사이 간격은 예전(12)보다 넓다.
+    expect(formGap).toBeGreaterThan(12);
+    // 날짜 칩과 날짜 필드는 한 묶음이라 항목 사이 간격보다 가깝다.
+    expect(dateGroupGap).toBeLessThan(formGap);
+  });
+
+  describe('지출 만족도', () => {
+    // 알약은 "만족도 ○○ 선택", 목록의 표정 표시는 "만족도 ○○"라는 접근성 이름을 쓴다.
+    const pill = (label: string) => screen.getByLabelText(`만족도 ${label} 선택`);
+    const isSelected = (label: string) => pill(label).props.accessibilityState.selected;
+
+    it('지출 기록에는 "이 지출, 어땠나요?" 3개 알약이 있고 기본은 미선택이다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      expect(screen.getByText('이 지출, 어땠나요?')).toBeTruthy();
+      for (const label of ['아쉬워요', '보통이에요', '만족해요']) expect(isSelected(label)).toBe(false);
+    });
+
+    it('알약을 누르면 선택되고 하나만 선택되며, 같은 알약을 다시 누르면 해제된다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.press(pill('아쉬워요'));
+      expect(isSelected('아쉬워요')).toBe(true);
+      await fireEvent.press(pill('만족해요'));
+      expect(isSelected('만족해요')).toBe(true);
+      expect(isSelected('아쉬워요')).toBe(false);
+      await fireEvent.press(pill('만족해요'));
+      expect(isSelected('만족해요')).toBe(false);
+    });
+
+    it('수입에는 만족도 영역이 없고, 지출에서 고른 만족도는 수입으로 바꾸면 사라진다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.press(pill('아쉬워요'));
+      await fireEvent.press(form().getByText('수입'));
+      expect(screen.queryByTestId('satisfaction-section')).toBeNull();
+
+      await fireEvent.press(form().getByText('지출'));
+      expect(isSelected('아쉬워요')).toBe(false);
+    });
+
+    it('고른 만족도로 저장되고 목록에 표정이 표시된다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.changeText(screen.getByPlaceholderText('금액을 입력하세요'), '20000');
+      await fireEvent.press(pill('아쉬워요'));
+      await fireEvent.press(screen.getByText('저장'));
+
+      await waitFor(async () => expect(await listTransactions()).toHaveLength(1));
+      expect((await listTransactions())[0].satisfaction).toBe(1);
+      expect(await screen.findByTestId('satisfaction-1', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('만족도를 고르지 않으면 미평가로 저장되고 표정이 표시되지 않는다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.changeText(screen.getByPlaceholderText('금액을 입력하세요'), '3000');
+      await fireEvent.press(screen.getByText('저장'));
+
+      await waitFor(async () => expect(await listTransactions()).toHaveLength(1));
+      expect((await listTransactions())[0].satisfaction).toBeNull();
+      expect(screen.queryByTestId('satisfaction-1', { includeHiddenElements: true })).toBeNull();
+    });
+
+    it('수입은 만족도 없이 저장된다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.press(pill('만족해요'));
+      await fireEvent.press(form().getByText('수입'));
+      await fireEvent.changeText(screen.getByPlaceholderText('금액을 입력하세요'), '100000');
+      await fireEvent.press(screen.getByText('저장'));
+
+      await waitFor(async () => expect(await listTransactions()).toHaveLength(1));
+      expect((await listTransactions())[0]).toMatchObject({ type: 'income', satisfaction: null });
+    });
+
+    it('수정 모달에서 기존 만족도가 선택돼 있고, 나중에 바꾸거나 해제할 수 있다', async () => {
+      await addTransaction({ amount: 20000, type: 'expense', category: '식비', occurredAt: `${month}-03`, satisfaction: 1 });
+      await render(<TransactionsScreen />);
+
+      await fireEvent.press(await screen.findByText(`${month}-03`));
+      expect(isSelected('아쉬워요')).toBe(true);
+
+      await fireEvent.press(pill('보통이에요'));
+      await fireEvent.press(screen.getByText('수정 완료'));
+      await waitFor(async () => expect((await listTransactions())[0].satisfaction).toBe(2));
+
+      await fireEvent.press(await screen.findByText(`${month}-03`));
+      await fireEvent.press(pill('보통이에요'));
+      await fireEvent.press(screen.getByText('수정 완료'));
+      await waitFor(async () => expect((await listTransactions())[0].satisfaction).toBeNull());
+    });
+  });
+
   it('추가 모달은 금액 칸에 자동으로 포커스되고, 수정 모달은 자동 포커스하지 않는다', async () => {
     await addTransaction({ amount: 5000, type: 'expense', category: '교통', occurredAt: `${month}-03` });
     await render(<TransactionsScreen />);
@@ -604,6 +711,30 @@ describe('내역 화면', () => {
     await fireEvent.press(screen.getByLabelText('다음 달'));
 
     expect(screen.getByText(`${month.replace('-', '년 ')}월`)).toBeTruthy();
+  });
+
+  it('목록에서 수입 금액만 색을 입히고 지출은 본문색을 유지한다', async () => {
+    await addTransaction({ amount: 3000000, type: 'income', category: '급여', occurredAt: `${month}-01` });
+    await addTransaction({ amount: 12000, type: 'expense', category: '식비', occurredAt: `${month}-02` });
+    await render(<TransactionsScreen />);
+
+    const color = async (text: string) => StyleSheet.flatten((await screen.findByText(text)).props.style).color;
+    expect(await color('+3,000,000원')).toBe(colors.incomeText);
+    expect(await color('-12,000원')).toBe(colors.text);
+  });
+
+  it('목록 맨 아래에 수정·삭제 방법 안내 문구가 있다', async () => {
+    await addTransaction({ amount: 5000, type: 'expense', category: '교통', occurredAt: `${month}-03` });
+    await render(<TransactionsScreen />);
+
+    expect(await screen.findByText('항목을 누르면 수정하거나 삭제할 수 있고, 길게 누르면 바로 삭제가 가능합니다.')).toBeTruthy();
+  });
+
+  it('내역이 없으면 수정·삭제 안내 문구를 보여주지 않는다', async () => {
+    await render(<TransactionsScreen />);
+
+    await screen.findByText('해당 달에 수입•지출 내역이 없습니다.');
+    expect(screen.queryByText(/길게 누르면/)).toBeNull();
   });
 
   it('월 필터에는 전체 칩이 없고 유형 필터의 전체만 있다', async () => {
