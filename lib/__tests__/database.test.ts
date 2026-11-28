@@ -149,3 +149,16 @@ describe('초기화 실패 복구', () => {
     expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
   });
 });
+
+describe('테스트용 가짜 DB 정리', () => {
+  it('closeAllFakeDatabases는 만든 DB를 모두 닫고, 다시 불러도 안전하다', async () => {
+    const { closeAllFakeDatabases } = require('@/lib/testing/fakeSqlite') as typeof import('@/lib/testing/fakeSqlite');
+    const fake = createFakeDatabase();
+    await fake.execAsync('CREATE TABLE t (id INTEGER)');
+
+    closeAllFakeDatabases();
+
+    await expect(fake.execAsync('SELECT 1')).rejects.toThrow();
+    expect(() => closeAllFakeDatabases()).not.toThrow();
+  });
+});
