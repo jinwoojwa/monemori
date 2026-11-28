@@ -12,6 +12,7 @@
 - 우선순위: `lib/repositories.ts`의 집계·변환 로직과 `lib/database.ts`의 마이그레이션을 먼저 테스트한다.
 - DB 테스트는 `lib/testing/fakeSqlite.ts`의 `loadModulesWithFreshDatabase()`를 쓴다. `expo-sqlite`를 Node 내장 `node:sqlite` 인메모리 DB로 대체하고 테스트마다 모듈 상태를 초기화하므로 실기기 없이 실제 SQL과 마이그레이션을 검증한다.
 - `lib/testing/`은 테스트 헬퍼 전용이며 `jest.config.js`에서 테스트 대상에서 제외한다.
+- 가짜 DB(`node:sqlite`, 실험 기능)는 열어 둔 채로 두면 가비지 컬렉션 시점에 jest 워커가 SIGSEGV로 죽는 간헐 크래시가 날 수 있어, `lib/testing/jestSetup.ts`가 각 테스트 파일 종료 시 열린 가짜 DB를 모두 닫는다(`setupFilesAfterEnv`). 원인은 확정하지 못했고 재현은 안 된다. 그래도 `Test suite failed to run … SIGSEGV`가 보이면 테스트 실패가 아니라 이 크래시이니 재실행하고, 자주 나면 `--runInBand`를 검토한다.
 - UI 테스트는 `@testing-library/react-native`로 하고, 로직이 없는 단순 레이아웃은 생략할 수 있다.
 - 화면 테스트는 루트의 `__tests__/screens/*.test.tsx`에 둔다. `src/app/`에는 비라우트 코드를 둘 수 없어 화면 옆에 `__tests__/`를 만들면 라우트로 인식되기 때문이다.
 - 화면 테스트의 DB는 파일 상단에서 `expo-sqlite`를 `createFakeDatabase()`로 `jest.mock`하고, `beforeAll(initializeDatabase)`와 `beforeEach(clearAllTables)`(`lib/testing/resetTables.ts`)로 테스트마다 데이터를 비운다. `loadModulesWithFreshDatabase()`는 `jest.resetModules()`로 React 인스턴스를 갈라놓고, RNTL이 import 시점에 `beforeAll`/`afterAll`을 등록하므로 화면 테스트에는 쓰지 않는다.
