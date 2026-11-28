@@ -23,7 +23,7 @@
 
 ## 데이터 모델
 
-- `transactions`: `id`, `amount`(정수, > 0), `type`(`income`|`expense`), `category`, `memo`, `satisfaction`(지출 만족도 1 아쉬워요·2 보통이에요·3 만족해요, 수입·미평가는 NULL), `occurred_at`, `created_at`
+- `transactions`: `id`, `amount`(정수, > 0), `type`(`income`|`expense`), `category`, `memo`, `satisfaction`(지출 만족도 1 아쉬워요·2 보통이에요·3 만족해요·4 어쩔 수 없어요(줄일 수 없는 필수 지출, 분석 비율에서 제외), 수입·미평가는 NULL), `occurred_at`, `created_at`
 - `settings`: `key`(PK), `value`(TEXT). 앱 설정 키-값 저장소. 현재 키: `monthly_budget`(매월 동일한 월 예산, 정수 원)
 - `subscriptions` (화면 이름은 **고정지출**: 구독·통신비·보험료·월세처럼 매달 나가는 지출. 테이블 이름은 마이그레이션을 피하려고 그대로 둠): `id`, `name`, `amount`(정수, > 0), `billing_day`(1~31), `category`(기본 `구독`), `is_active`(0/1), `created_at`
 

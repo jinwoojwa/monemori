@@ -1,7 +1,7 @@
 import { createFakeDatabase, loadModulesWithFreshDatabase } from '@/lib/testing/fakeSqlite';
 
 describe('initializeDatabase', () => {
-  it('스키마 버전을 3으로 올리고 테이블을 만든다', async () => {
+  it('스키마 버전을 4로 올리고 테이블을 만든다', async () => {
     const { database } = await loadModulesWithFreshDatabase();
     const db = await database.getDatabase();
 
@@ -10,7 +10,7 @@ describe('initializeDatabase', () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
 
-    expect(version?.user_version).toBe(3);
+    expect(version?.user_version).toBe(4);
     expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
   });
 
@@ -49,26 +49,26 @@ describe('initializeDatabase', () => {
     return fake;
   }
 
-  it('v1 DB를 최신(v3)으로 올리면 settings 테이블과 만족도 열이 생기고 기존 내역은 유지된다', async () => {
+  it('v1 DB를 최신(v4)으로 올리면 settings 테이블과 만족도 열이 생기고 기존 내역은 유지된다', async () => {
     const db = await migrateFrom(1);
 
     const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
     const row = await db.getFirstAsync<{ amount: number; satisfaction: number | null }>('SELECT amount, satisfaction FROM transactions');
     await db.runAsync("INSERT INTO settings (key, value) VALUES ('monthly_budget', '1')");
-    expect(version?.user_version).toBe(3);
+    expect(version?.user_version).toBe(4);
     expect(row).toEqual({ amount: 1000, satisfaction: null });
   });
 
-  it('v2 DB를 v3으로 올리면 만족도 열이 NULL로 추가되고 기존 내역은 유지된다', async () => {
+  it('v2 DB를 최신(v4)으로 올리면 만족도 열이 NULL로 추가되고 기존 내역은 유지된다', async () => {
     const db = await migrateFrom(2);
 
     const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
     const rows = await db.getAllAsync<{ amount: number; satisfaction: number | null }>('SELECT amount, satisfaction FROM transactions');
-    expect(version?.user_version).toBe(3);
+    expect(version?.user_version).toBe(4);
     expect(rows).toEqual([{ amount: 1000, satisfaction: null }]);
   });
 
-  it('만족도 열은 1~3 또는 NULL만 허용한다', async () => {
+  it('만족도 열은 1~4 또는 NULL만 허용한다', async () => {
     const { database } = await loadModulesWithFreshDatabase();
     const db = await database.getDatabase();
     const insert = (value: number | null) =>
@@ -79,9 +79,45 @@ describe('initializeDatabase', () => {
 
     await expect(insert(1)).resolves.toBeDefined();
     await expect(insert(3)).resolves.toBeDefined();
+    await expect(insert(4)).resolves.toBeDefined();
     await expect(insert(null)).resolves.toBeDefined();
     await expect(insert(0)).rejects.toThrow();
-    await expect(insert(4)).rejects.toThrow();
+    await expect(insert(5)).rejects.toThrow();
+  });
+
+  it('v3 DB를 v4로 올려도 내역·id·만족도·인덱스가 그대로고 4(어쩔 수 없어요)를 저장할 수 있다', async () => {
+    const fake = createFakeDatabase();
+    await fake.execAsync(V1_SCHEMA);
+    await fake.execAsync('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);');
+    await fake.execAsync(`
+      ALTER TABLE transactions ADD COLUMN satisfaction INTEGER CHECK (satisfaction IS NULL OR satisfaction IN (1, 2, 3));
+      CREATE INDEX idx_transactions_occurred_at ON transactions(occurred_at);
+      INSERT INTO transactions (amount, type, category, memo, occurred_at, satisfaction) VALUES (2000, 'expense', '교통', '지하철', '2026-11-02', 2);
+      INSERT INTO transactions (amount, type, category, occurred_at) VALUES (3000, 'income', '급여', '2026-11-03');
+      PRAGMA user_version = 3;
+    `);
+    jest.resetModules();
+    jest.doMock('expo-sqlite', () => ({ openDatabaseAsync: async () => fake }));
+    const database = require('@/lib/database') as typeof import('@/lib/database');
+    await database.initializeDatabase();
+
+    const version = await fake.getFirstAsync<{ user_version: number }>('PRAGMA user_version;');
+    const rows = await fake.getAllAsync<{ id: number; amount: number; memo: string | null; satisfaction: number | null }>(
+      'SELECT id, amount, memo, satisfaction FROM transactions ORDER BY id',
+    );
+    const indexes = await fake.getAllAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_transactions_occurred_at'");
+    expect(version?.user_version).toBe(4);
+    expect(rows).toEqual([
+      { id: 1, amount: 1000, memo: null, satisfaction: null },
+      { id: 2, amount: 2000, memo: '지하철', satisfaction: 2 },
+      { id: 3, amount: 3000, memo: null, satisfaction: null },
+    ]);
+    expect(indexes).toHaveLength(1);
+    await expect(
+      fake.runAsync("INSERT INTO transactions (amount, type, category, occurred_at, satisfaction) VALUES (1450, 'expense', '교통', '2026-11-04', 4)"),
+    ).resolves.toBeDefined();
+    const tables = await fake.getAllAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+    expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
   });
 
   it('여러 번 호출해도 안전하다', async () => {
@@ -145,7 +181,7 @@ describe('초기화 실패 복구', () => {
     const tables = await db.getAllAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     );
-    expect(version?.user_version).toBe(3);
+    expect(version?.user_version).toBe(4);
     expect(tables.map((t) => t.name)).toEqual(['settings', 'subscriptions', 'transactions']);
   });
 });

@@ -518,6 +518,20 @@ describe('내역 화면', () => {
       expect(await screen.findByTestId('satisfaction-1', { includeHiddenElements: true })).toBeTruthy();
     });
 
+    it('어쩔 수 없어요를 고르면 4로 저장되고 목록에 표시된다', async () => {
+      await render(<TransactionsScreen />);
+      await openAdd();
+
+      await fireEvent.changeText(screen.getByPlaceholderText('금액을 입력하세요'), '1450');
+      await fireEvent.press(pill('어쩔 수 없어요'));
+      expect(isSelected('어쩔 수 없어요')).toBe(true);
+      await fireEvent.press(screen.getByText('저장'));
+
+      await waitFor(async () => expect(await listTransactions()).toHaveLength(1));
+      expect((await listTransactions())[0].satisfaction).toBe(4);
+      expect(await screen.findByLabelText('만족도 어쩔 수 없어요', { includeHiddenElements: true })).toBeTruthy();
+    });
+
     it('만족도를 고르지 않으면 미평가로 저장되고 표정이 표시되지 않는다', async () => {
       await render(<TransactionsScreen />);
       await openAdd();

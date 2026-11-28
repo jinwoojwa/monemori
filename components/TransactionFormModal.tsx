@@ -10,7 +10,7 @@ import { defaultCategories } from '@/constants/categories';
 import { colors, radius } from '@/constants/theme';
 import { daysAgoString, formatDateLabel, todayString } from '@/lib/date';
 import { formatAmountInput } from '@/lib/format';
-import { SATISFACTIONS, SATISFACTION_LABELS } from '@/lib/satisfaction';
+import { SATISFACTIONS, SATISFACTION_LABELS, UNAVOIDABLE } from '@/lib/satisfaction';
 import { addTransaction, deleteTransaction, updateTransaction } from '@/lib/repositories';
 import { parseAmount, validateTransactionInput } from '@/lib/validation';
 import type { Satisfaction, Transaction, TransactionType } from '@/types/domain';
@@ -118,6 +118,23 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
     onClose();
   }
 
+  const renderSatisfaction = (value: Satisfaction) => {
+    const selected = satisfaction === value;
+    return (
+      <Pressable
+        key={value}
+        onPress={() => setSatisfaction(selected ? null : value)}
+        accessibilityRole="button"
+        accessibilityLabel={`만족도 ${SATISFACTION_LABELS[value]} 선택`}
+        accessibilityState={{ selected }}
+        style={[styles.satisfactionPill, selected && styles.satisfactionPillActive]}
+      >
+        <SatisfactionIcon value={value} color={selected ? colors.onPrimary : colors.textStrong} size={18} />
+        <Text style={[styles.satisfactionText, selected && styles.satisfactionTextActive]}>{SATISFACTION_LABELS[value]}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <FormSheet
       testID="transaction-form"
@@ -191,23 +208,10 @@ function TransactionForm({ editing, onClose, onChanged }: { editing: Transaction
         <View style={styles.satisfactionBlock} testID="satisfaction-section">
           <Text style={styles.satisfactionLabel}>이 지출, 어땠나요?</Text>
           <View style={styles.satisfactionRow}>
-            {SATISFACTIONS.map((value) => {
-              const selected = satisfaction === value;
-              return (
-                <Pressable
-                  key={value}
-                  onPress={() => setSatisfaction(selected ? null : value)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`만족도 ${SATISFACTION_LABELS[value]} 선택`}
-                  accessibilityState={{ selected }}
-                  style={[styles.satisfactionPill, selected && styles.satisfactionPillActive]}
-                >
-                  <SatisfactionIcon value={value} color={selected ? colors.onPrimary : colors.textStrong} size={18} />
-                  <Text style={[styles.satisfactionText, selected && styles.satisfactionTextActive]}>{SATISFACTION_LABELS[value]}</Text>
-                </Pressable>
-              );
-            })}
+            {SATISFACTIONS.filter((v) => v !== UNAVOIDABLE).map((value) => renderSatisfaction(value))}
           </View>
+          {/* 줄일 수 없는 필수 지출(출퇴근 교통비 등). 분석의 만족도 비율에서 빠진다. */}
+          <View style={styles.satisfactionRow}>{renderSatisfaction(UNAVOIDABLE)}</View>
         </View>
       )}
       <FormTextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" />

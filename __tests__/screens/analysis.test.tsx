@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-const expense = (amount: number, occurredAt: string, category = '식비', satisfaction?: 1 | 2 | 3) =>
+const expense = (amount: number, occurredAt: string, category = '식비', satisfaction?: 1 | 2 | 3 | 4) =>
   addTransaction({ amount, type: 'expense', category, occurredAt, satisfaction });
 const card = async () => within(await screen.findByTestId('analysis-summary'));
 
@@ -207,15 +207,37 @@ describe('분석 화면', () => {
       expect([flex(3), flex(2), flex(1)]).toEqual([40, 35, 25]);
     });
 
-    it('아쉬운 지출 합계와 전체 지출 대비 비율, 가장 아쉬운 카테고리를 보여준다', async () => {
+    it('어쩔 수 없는 지출은 비율에서 빼고 따로 한 줄로 알려준다', async () => {
+      await expense(50000, '2026-11-02', '교통', 4);
+      await expense(20000, '2026-11-03', '식비', 1);
+      await expense(30000, '2026-11-04', '쇼핑', 3);
+      await render(<AnalysisScreen />);
+
+      const card = await satisfactionCard();
+      expect(await card.findByText('평가한 지출 2건 기준')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-3')).getByText('60%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-1')).getByText('40%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-unavoidable')).getByText('50,000원')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-1')).getByText('20,000원')).toBeTruthy();
+      expect(card.queryByTestId('satisfaction-unrated')).toBeNull();
+    });
+
+    it('어쩔 수 없는 지출이 없으면 한 줄 안내를 보여주지 않는다', async () => {
+      await expense(20000, '2026-11-02', '식비', 1);
+      await render(<AnalysisScreen />);
+
+      const card = await satisfactionCard();
+      expect(await card.findByText('평가한 지출 1건 기준')).toBeTruthy();
+      expect(card.queryByTestId('satisfaction-unavoidable')).toBeNull();
+    });
+
+    it('가장 아쉬운 카테고리를 보여준다', async () => {
       await expense(20000, '2026-11-02', '식비', 1);
       await expense(10000, '2026-11-03', '쇼핑', 1);
       await expense(70000, '2026-11-04', '문화·여가', 3);
       await render(<AnalysisScreen />);
 
       const regret = within(await screen.findByTestId('satisfaction-regret'));
-      expect(regret.getByText('30,000원')).toBeTruthy();
-      expect(regret.getByText(/전체 지출의 30%/)).toBeTruthy();
       expect(regret.getByText('가장 아쉬운 카테고리는 식비(20,000원)예요')).toBeTruthy();
     });
 
@@ -416,7 +438,7 @@ describe('분석 화면', () => {
       expect(card.queryByTestId('category-row-기타')).toBeNull();
     });
 
-    it('아쉬운 지출이 있는 카테고리에만 아쉬운 지출 비중을 보여준다', async () => {
+    it('아쉬운 지출이 있는 카테고리에만 아쉬운 지출 금액을 보여준다', async () => {
       await expense(20000, '2026-11-02', '쇼핑', 1);
       await expense(80000, '2026-11-03', '쇼핑', 3);
       await expense(50000, '2026-11-04', '식비', 3);
@@ -424,7 +446,7 @@ describe('분석 화면', () => {
 
       const card = await categoryCard();
       expect(await card.findByTestId('category-regret-쇼핑')).toBeTruthy();
-      expect(within(card.getByTestId('category-row-쇼핑')).getByText('아쉬운 지출 20%')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-쇼핑')).getByText('아쉬운 지출 20,000원')).toBeTruthy();
       expect(card.queryByTestId('category-regret-식비')).toBeNull();
     });
 

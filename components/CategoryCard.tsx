@@ -46,7 +46,7 @@ export function CategoryCard({ summary }: { summary: CategorySummary }) {
               </Text>
               {slice.regretTotal > 0 && (
                 <Text style={styles.regret} testID={`category-regret-${slice.name}`}>
-                  아쉬운 지출 {slice.regretPercent}%
+                  아쉬운 지출 {money(slice.regretTotal)}
                 </Text>
               )}
             </View>

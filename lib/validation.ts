@@ -40,7 +40,7 @@ export function validateTransactionInput(input: TransactionInput): string | null
   if (!input.category.trim()) return '카테고리가 필요합니다.';
   if (!isValidDate(input.occurredAt)) return '날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.';
   if (input.satisfaction != null) {
-    if (!isSatisfaction(input.satisfaction)) return '만족도는 아쉬워요, 보통이에요, 만족해요 중 하나여야 합니다.';
+    if (!isSatisfaction(input.satisfaction)) return '만족도는 아쉬워요, 보통이에요, 만족해요, 어쩔 수 없어요 중 하나여야 합니다.';
     if (input.type === 'income') return '수입에는 만족도를 입력할 수 없습니다.';
   }
   return null;

@@ -3,12 +3,11 @@ import { SatisfactionIcon } from '@/components/Icons';
 import { money } from '@/components/Money';
 import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
-import type { SatisfactionSummary } from '@/lib/analysis';
+import type { RatedLevel, SatisfactionSummary } from '@/lib/analysis';
 import { SATISFACTION_LABELS } from '@/lib/satisfaction';
-import type { Satisfaction } from '@/types/domain';
 
 // 막대·범례 순서: 만족 → 보통 → 아쉬움. 색은 수입/지출에 쓰는 세이지·테라코타와 중립 회색을 그대로 쓴다.
-const LEVELS: { level: Satisfaction; short: string; color: string }[] = [
+const LEVELS: { level: RatedLevel; short: string; color: string }[] = [
   { level: 3, short: '만족', color: colors.income },
   { level: 2, short: '보통', color: colors.borderStrong },
   { level: 1, short: '아쉬움', color: colors.expense },
@@ -19,7 +18,7 @@ const LEVELS: { level: Satisfaction; short: string; color: string }[] = [
  * 가장 아쉬운 카테고리, 아직 평가하지 않은 지출 안내. 평가한 지출이 없으면 막대 대신 안내만 보여 준다.
  */
 export function SatisfactionCard({ summary }: { summary: SatisfactionSummary }) {
-  const { rated, unrated, byLevel, regretShare, topRegretCategory } = summary;
+  const { rated, unavoidable, unrated, byLevel, topRegretCategory } = summary;
   return (
     <View style={styles.card} testID="analysis-satisfaction">
       <View style={styles.header}>
@@ -55,17 +54,21 @@ export function SatisfactionCard({ summary }: { summary: SatisfactionSummary }) 
             ))}
           </View>
 
+          {/* 범례에 아쉬움 금액이 이미 있어, 여기서는 가장 아쉬운 카테고리만 알려 준다. */}
           {byLevel[1].count > 0 && (
             <View style={styles.regret} testID="satisfaction-regret">
-              <Text style={styles.regretLine}>
-                아쉬운 지출 <Text style={styles.regretValue}>{money(byLevel[1].total)}</Text> · 전체 지출의 {regretShare}%
-              </Text>
               {topRegretCategory && (
                 <Text style={styles.regretSub}>가장 아쉬운 카테고리는 {topRegretCategory.category}({money(topRegretCategory.total)})예요</Text>
               )}
             </View>
           )}
         </>
+      )}
+
+      {unavoidable.count > 0 && (
+        <Text style={styles.unavoidable} testID="satisfaction-unavoidable">
+          어쩔 수 없는 지출 <Text style={styles.unavoidableValue}>{money(unavoidable.total)}</Text> ({unavoidable.count}건)은 위 비율에서 뺐어요.
+        </Text>
       )}
 
       {unrated.count > 0 && (
@@ -91,8 +94,8 @@ const styles = StyleSheet.create({
   legendPercent: { fontSize: 20, fontWeight: '600', color: colors.text },
   legendAmount: { fontSize: 13, color: colors.textMuted },
   regret: { gap: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  regretLine: { fontSize: 14, color: colors.textMuted },
-  regretValue: { fontWeight: '600', color: colors.expense },
   regretSub: { fontSize: 14, color: colors.textMuted },
+  unavoidable: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
+  unavoidableValue: { fontWeight: '600', color: colors.textStrong },
   unrated: { fontSize: 13, color: colors.textSubtle, lineHeight: 18 },
 });

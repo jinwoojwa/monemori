@@ -87,14 +87,14 @@ describe('formatLocalDate', () => {
 describe('validateTransactionInput 만족도', () => {
   const expense = { amount: 1000, type: 'expense' as const, category: '식비', occurredAt: '2026-11-01' };
 
-  it('지출의 만족도 1~3과 비움(null·undefined)을 허용한다', () => {
-    for (const satisfaction of [1, 2, 3, null, undefined] as const) {
+  it('지출의 만족도 1~4와 비움(null·undefined)을 허용한다', () => {
+    for (const satisfaction of [1, 2, 3, 4, null, undefined] as const) {
       expect(validateTransactionInput({ ...expense, satisfaction })).toBeNull();
     }
   });
 
-  it('1~3이 아닌 값은 거부한다', () => {
-    for (const satisfaction of [0, 4, -1, 1.5, '2'] as unknown[]) {
+  it('1~4가 아닌 값은 거부한다', () => {
+    for (const satisfaction of [0, 5, -1, 1.5, '2'] as unknown[]) {
       expect(validateTransactionInput({ ...expense, satisfaction: satisfaction as never })).toContain('만족도');
     }
   });

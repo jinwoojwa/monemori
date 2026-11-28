@@ -1,7 +1,7 @@
 import { daysInMonth } from '@/lib/date';
 import { shiftMonth } from '@/lib/month';
-import { SATISFACTIONS } from '@/lib/satisfaction';
-import type { DayExpense, Satisfaction, SatisfactionRow } from '@/types/domain';
+import { UNAVOIDABLE } from '@/lib/satisfaction';
+import type { DayExpense, SatisfactionRow } from '@/types/domain';
 
 export type ExpenseSummary = {
   /** 내역(기록) 기준 지출 합계. 고정지출은 포함하지 않는다. */
@@ -79,14 +79,18 @@ export type SatisfactionLevelSummary = {
   percent: number;
 };
 
+/** 만족도 비율에 쓰는 세 단계(어쩔 수 없어요는 비율에서 뺀다). */
+export type RatedLevel = 1 | 2 | 3;
+const RATED_LEVELS: readonly RatedLevel[] = [1, 2, 3];
+
 export type SatisfactionSummary = {
-  /** 평가한 지출(만족도가 있는 것). */
+  /** 만족/보통/아쉬움으로 평가한 지출. 어쩔 수 없어요와 평가하지 않은 지출은 포함하지 않는다. */
   rated: { count: number; total: number };
+  /** "어쩔 수 없어요"로 표시한 필수 지출. 만족도 비율과 아쉬운 지출 비중 계산에서 뺀다. */
+  unavoidable: { count: number; total: number };
   /** 아직 평가하지 않은 지출. */
   unrated: { count: number; total: number };
-  byLevel: Record<Satisfaction, SatisfactionLevelSummary>;
-  /** 아쉬운 지출이 전체 지출(평가 전 포함)에서 차지하는 비율(%, 반올림). 지출이 없으면 0. */
-  regretShare: number;
+  byLevel: Record<RatedLevel, SatisfactionLevelSummary>;
   /** 아쉬운 지출이 가장 큰 카테고리(금액, 같으면 건수, 같으면 이름순). 아쉬운 지출이 없으면 null. */
   topRegretCategory: { category: string; total: number; count: number } | null;
 };
@@ -97,13 +101,14 @@ export function summarizeSatisfaction(rows: readonly SatisfactionRow[]): Satisfa
     count: list.reduce((n, r) => n + r.count, 0),
     total: list.reduce((n, r) => n + r.total, 0),
   });
-  const ratedRows = rows.filter((r) => r.satisfaction !== null);
+  const ratedRows = rows.filter((r) => r.satisfaction !== null && r.satisfaction !== UNAVOIDABLE);
   const rated = sumOf(ratedRows);
+  const unavoidable = sumOf(rows.filter((r) => r.satisfaction === UNAVOIDABLE));
   const unrated = sumOf(rows.filter((r) => r.satisfaction === null));
 
-  const levelRows = SATISFACTIONS.map((level) => sumOf(ratedRows.filter((r) => r.satisfaction === level)));
+  const levelRows = RATED_LEVELS.map((level) => sumOf(ratedRows.filter((r) => r.satisfaction === level)));
   const percents = distributePercents(levelRows.map((l) => l.total));
-  const byLevel = Object.fromEntries(SATISFACTIONS.map((level, i) => [level, { ...levelRows[i], percent: percents[i] }])) as Record<Satisfaction, SatisfactionLevelSummary>;
+  const byLevel = Object.fromEntries(RATED_LEVELS.map((level, i) => [level, { ...levelRows[i], percent: percents[i] }])) as Record<RatedLevel, SatisfactionLevelSummary>;
 
   const regretByCategory = new Map<string, { total: number; count: number }>();
   for (const row of rows.filter((r) => r.satisfaction === 1)) {
@@ -115,8 +120,7 @@ export function summarizeSatisfaction(rows: readonly SatisfactionRow[]): Satisfa
       .map(([category, value]) => ({ category, ...value }))
       .sort((a, b) => b.total - a.total || b.count - a.count || a.category.localeCompare(b.category, 'ko'))[0] ?? null;
 
-  const grandTotal = rated.total + unrated.total;
-  return { rated, unrated, byLevel, regretShare: grandTotal > 0 ? Math.round((byLevel[1].total / grandTotal) * 100) : 0, topRegretCategory };
+  return { rated, unavoidable, unrated, byLevel, topRegretCategory };
 }
 
 export type FlowPoint = { day: number; value: number };
@@ -185,8 +189,6 @@ export type CategorySlice = {
   percent: number;
   /** 이 칸 지출 중 아쉬웠던(만족도 1) 금액. */
   regretTotal: number;
-  /** 이 칸 지출 중 아쉬운 지출의 비율(%, 반올림). 아쉬운 지출이 없으면 0. */
-  regretPercent: number;
 };
 
 export type CategorySummary = {
@@ -233,6 +235,6 @@ export function summarizeCategories(rows: readonly SatisfactionRow[], limit = CA
     });
   }
   const percents = distributePercents(entries.map((e) => e.total));
-  const slices = entries.map((e, i) => ({ ...e, percent: percents[i], regretPercent: Math.round((e.regretTotal / e.total) * 100) }));
+  const slices = entries.map((e, i) => ({ ...e, percent: percents[i] }));
   return { total: grandTotal, categoryCount: sorted.length, slices };
 }

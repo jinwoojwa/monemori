@@ -1,7 +1,8 @@
 export type TransactionType = 'income' | 'expense';
 
 /** 지출 만족도: 1 아쉬워요, 2 보통이에요, 3 만족해요. 수입과 아직 평가하지 않은 지출은 null. */
-export type Satisfaction = 1 | 2 | 3;
+/** 지출 만족도: 1 아쉬워요, 2 보통이에요, 3 만족해요, 4 어쩔 수 없어요(줄일 수 없는 필수 지출). */
+export type Satisfaction = 1 | 2 | 3 | 4;
 
 export type Transaction = {
   id: number;

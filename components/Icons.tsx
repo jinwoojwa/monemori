@@ -27,16 +27,17 @@ const MOUTHS: Record<Satisfaction, string> = {
   1: 'M8.5 16.5c1-1.5 2.2-2.2 3.5-2.2s2.5.7 3.5 2.2', // 아쉬워요: 처진 입꼬리
   2: 'M9 15.5h6', // 보통이에요: 일자 입
   3: 'M8.5 14c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2', // 만족해요: 올라간 입꼬리
+  4: 'M8.5 15.5c1-1 2-1 3.5 0s2.5 1 3.5 0', // 어쩔 수 없어요: 물결 입
 };
 
-/** 지출 만족도 표정 아이콘(1 아쉬워요, 2 보통이에요, 3 만족해요). */
+/** 지출 만족도 표정 아이콘(1 아쉬워요, 2 보통이에요, 3 만족해요, 4 어쩔 수 없어요). */
 export const SatisfactionIcon = ({ value, ...props }: IconProps & { value: Satisfaction }) => (
   <StrokeIcon d={[FACE, EYES, MOUTHS[value]]} {...props} />
 );
 
 /** 목록 항목에 붙이는 작은 만족도 표시. 아쉬움은 테라코타, 보통은 연한 회색, 만족은 세이지로 은은하게 칠한다. */
 export function SatisfactionMark({ value, size = 18 }: { value: Satisfaction; size?: number }) {
-  const color = value === 1 ? colors.expense : value === 3 ? colors.income : colors.textSubtle;
+  const color = value === 1 ? colors.expense : value === 3 ? colors.income : colors.textSubtle; // 보통·어쩔 수 없어요는 연한 회색
   return (
     <View testID={`satisfaction-${value}`} accessibilityLabel={`만족도 ${SATISFACTION_LABELS[value]}`}>
       <SatisfactionIcon value={value} color={color} size={size} />
