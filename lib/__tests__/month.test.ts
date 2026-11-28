@@ -1,4 +1,4 @@
-import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { currentMonth, isFutureMonth, shiftMonth, toMonth, yearOf } from '@/lib/month';
 
 describe('shiftMonth', () => {
   it('월을 앞뒤로 이동한다', () => {
@@ -33,5 +33,14 @@ describe('isFutureMonth', () => {
   it('현재 월 이후는 미래다 (연도 경계 포함)', () => {
     expect(isFutureMonth('2026-12', now)).toBe(true);
     expect(isFutureMonth('2027-01', now)).toBe(true);
+  });
+});
+
+describe('yearOf / toMonth', () => {
+  it('YYYY-MM에서 연도를 뽑고, 연도와 월로 YYYY-MM을 만든다', () => {
+    expect(yearOf('2026-11')).toBe(2026);
+    expect(toMonth(2026, 3)).toBe('2026-03');
+    expect(toMonth(2026, 12)).toBe('2026-12');
+    expect(toMonth(999, 1)).toBe('0999-01');
   });
 });
