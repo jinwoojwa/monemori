@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BudgetCard } from '@/components/BudgetCard';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { DevSampleData } from '@/components/DevSampleData';
 import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
@@ -38,7 +39,7 @@ export default function ReportsScreen() {
   useFocusEffect(load);
 
   async function exportCsv(scope: 'month' | 'all') {
-    const fileName = scope === 'month' ? `monity-${month}.csv` : `monity-all-${formatLocalDate()}.csv`;
+    const fileName = scope === 'month' ? `monemori-${month}.csv` : `monemori-all-${formatLocalDate()}.csv`;
     try {
       const result = await exportTransactionsCsv(fileName, scope === 'month' ? month : undefined);
       if (result.status === 'empty') Alert.alert('내보낼 내역이 없습니다', scope === 'month' ? '이 달에 기록된 내역이 없습니다.' : '기록된 내역이 없습니다.');
@@ -129,8 +130,11 @@ export default function ReportsScreen() {
         breakdown.map((row) => (
           <View key={row.category} style={styles.row}>
             <View style={styles.rowMain}>
-              <Text style={styles.category}>{row.category}</Text>
-              <Text style={styles.caption}>{row.count}건 · {Math.round((row.total / typeTotal) * 100)}%</Text>
+              <CategoryIcon name={row.category} type={breakdownType} />
+              <View>
+                <Text style={styles.category}>{row.category}</Text>
+                <Text style={styles.caption}>{row.count}건 · {Math.round((row.total / typeTotal) * 100)}%</Text>
+              </View>
             </View>
             <Money value={row.total} style={styles.rowAmount} />
             <View style={styles.rowBar}>
@@ -196,7 +200,7 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted },
   row: { paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   rowBar: { width: '100%' },
-  rowMain: { flex: 1, paddingRight: 12 },
+  rowMain: { flex: 1, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   category: { fontWeight: '600' },
   rowAmount: { fontWeight: '600' },
 });

@@ -86,4 +86,41 @@ describe('내역 화면', () => {
     await waitFor(() => expect(screen.queryByText('2026-11-01')).toBeNull());
     expect(screen.getByText('2026-11-03')).toBeTruthy();
   });
+
+  it('기본 카테고리 칩을 누르면 카테고리 입력창에 채워지고, 수입으로 바꾸면 수입 카테고리가 나온다', async () => {
+    await render(<TransactionsScreen />);
+
+    await fireEvent.press(screen.getByLabelText('식비 카테고리 선택'));
+    expect(screen.getByPlaceholderText('카테고리').props.value).toBe('식비');
+    expect(screen.queryByLabelText('급여 카테고리 선택')).toBeNull();
+
+    // '수입'은 입력 폼의 토글과 목록 필터 칩에 모두 있어 폼 쪽(첫 번째)을 누른다.
+    await fireEvent.press(screen.getAllByText('수입')[0]);
+    await fireEvent.press(screen.getByLabelText('급여 카테고리 선택'));
+    expect(screen.getByPlaceholderText('카테고리').props.value).toBe('급여');
+    expect(screen.queryByLabelText('식비 카테고리 선택')).toBeNull();
+  });
+
+  it('칩으로 고른 카테고리로 저장하면 목록에 기본 아이콘이, 직접 입력한 카테고리는 이니셜 배지가 붙는다', async () => {
+    await render(<TransactionsScreen />);
+    const hidden = { includeHiddenElements: true };
+
+    await fireEvent.press(screen.getByLabelText('카페·간식 카테고리 선택'));
+    await fireEvent.changeText(screen.getByPlaceholderText('금액'), '4,800');
+    await fireEvent.changeText(screen.getByPlaceholderText('날짜 (YYYY-MM-DD)'), '2026-11-10');
+    await fireEvent.press(screen.getByText('저장'));
+    await screen.findByText('2026-11-10');
+
+    await fireEvent.changeText(screen.getByPlaceholderText('카테고리'), '펫');
+    await fireEvent.changeText(screen.getByPlaceholderText('금액'), '30,000');
+    await fireEvent.changeText(screen.getByPlaceholderText('날짜 (YYYY-MM-DD)'), '2026-11-11');
+    await fireEvent.press(screen.getByText('저장'));
+    await screen.findByText('2026-11-11');
+
+    const saved = await listTransactions();
+    expect(saved.map((t) => t.category).sort()).toEqual(['카페·간식', '펫']);
+    // 목록의 항목 + 입력 폼의 칩에 같은 아이콘이 있으므로 항목 쪽 개수만 비교한다.
+    expect(screen.getAllByTestId('category-icon-expense_cafe', hidden).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByTestId('category-badge', hidden).length).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -37,7 +37,7 @@
   {
     "id": "F005",
     "name": "배포 준비",
-    "description": "앱 아이콘, 개인정보 처리방침, EAS Build/앱스토어 배포 설정",
+    "description": "앱 아이콘(완료: assets/icon.png 등), 개인정보 처리방침, EAS Build/앱스토어 배포 설정",
     "status": "pending",
     "dependencies": [
       "F004"
@@ -97,6 +97,33 @@
     "dependencies": [
       "F009",
       "F010"
+    ]
+  },
+  {
+    "id": "F012",
+    "name": "기본 카테고리와 아이콘",
+    "description": "기본 카테고리 확정(지출 13·수입 6), 제공받은 SVG 아이콘 18개 도입(assets/category-icons → constants/categoryIconXml.ts 생성), CategoryIcon(기본 아이콘/이니셜 배지), 홈·내역·리포트 적용, 내역 입력 폼 카테고리 칩. 사용자 카테고리 추가·삭제 관리는 후속(categories 테이블, 스키마 v3)",
+    "status": "completed",
+    "dependencies": [
+      "F011"
+    ]
+  },
+  {
+    "id": "F013",
+    "name": "사용자 카테고리 관리",
+    "description": "카테고리 추가·삭제(이름 변경은 제외), categories 테이블(스키마 v3, 이름·유형·정렬·icon 키), 기존 내역 카테고리 자동 등록, CSV 가져오기 시 미등록 카테고리 자동 추가, 삭제해도 과거 내역 유지. 아이콘 선택은 후속 2단계",
+    "status": "pending",
+    "dependencies": [
+      "F012"
+    ]
+  },
+  {
+    "id": "F014",
+    "name": "앱 이름·앱 아이콘",
+    "description": "앱 이름 monemori(머니모리) 확정과 monity 표기 제거(app.json name·slug·scheme, DB 파일명 monemori.db, README, package), 가공한 앱 아이콘(icon·적응형 전경·단색·favicon)과 홈 헤더 로고 적용",
+    "status": "completed",
+    "dependencies": [
+      "F012"
     ]
   }
 ]

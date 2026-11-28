@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '@/constants/theme';
 import { Money, money } from '@/components/Money';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Screen } from '@/components/Screen';
 import { TypeDot } from '@/components/TypeDot';
 import { currentMonth } from '@/lib/month';
@@ -56,8 +57,9 @@ export default function HomeScreen() {
 function RecentItem({ transaction: t, divider }: { transaction: Transaction; divider: boolean }) {
   const isIncome = t.type === 'income';
   return <View style={[styles.item, divider && styles.itemDivider]}>
+    <CategoryIcon name={t.category} type={t.type} />
     <View style={styles.itemMain}>
-      <View style={styles.itemTitleRow}><TypeDot type={t.type} /><Text style={styles.itemTitle}>{t.category}</Text></View>
+      <Text style={styles.itemTitle}>{t.category}</Text>
       <Text style={styles.label} numberOfLines={1}>{t.occurredAt}{t.memo ? ` · ${t.memo}` : ''}</Text>
     </View>
     <Text style={styles.itemAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isIncome ? '+' : '-'}{money(t.amount)}</Text>
@@ -91,10 +93,9 @@ const styles = StyleSheet.create({
   // 최근 내역은 카드 하나 안에 항목 사이 구분선으로 보여준다.
   recentCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, overflow: 'hidden' },
   empty: { padding: 20 },
-  item: { paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  item: { paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemDivider: { borderTopWidth: 1, borderTopColor: colors.border },
-  itemMain: { flex: 1, paddingRight: 12, gap: 4 },
-  itemTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  itemMain: { flex: 1, gap: 4 },
   itemTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
   itemAmount: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: colors.text },
 });

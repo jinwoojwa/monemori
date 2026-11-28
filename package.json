@@ -1,5 +1,5 @@
 {
-  "name": "monity",
+  "name": "monemori",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -40,6 +40,7 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "build:icons": "node scripts/build-category-icons.mjs",
     "verify": "bash scripts/verify.sh"
   },
   "private": true

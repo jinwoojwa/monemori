@@ -1,14 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors, radius } from '@/constants/theme';
+import { colors } from '@/constants/theme';
 
-/** 앱 아이콘이 정해지기 전까지 쓰는 자리표시자. */
+/** 홈 헤더 왼쪽의 앱 아이콘. */
 export function HeaderLogo() {
-  return (
-    <View style={styles.logo} accessibilityLabel="Monity 로고">
-      <Text style={styles.logoText}>M</Text>
-    </View>
-  );
+  return <Image source={require('@/assets/icon.png')} style={styles.logo} accessibilityLabel="머니모리 로고" />;
 }
 
 function StrokeIcon({ paths, size = 24 }: { paths: string[]; size?: number }) {
@@ -41,8 +37,7 @@ export function HeaderActions({ onPressNotifications, onPressMenu }: { onPressNo
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 32, height: 32, borderRadius: radius.card / 2, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  logoText: { color: colors.onPrimary, fontSize: 18, fontWeight: '600' },
+  logo: { width: 32, height: 32, borderRadius: 8 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

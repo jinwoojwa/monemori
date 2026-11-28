@@ -36,7 +36,7 @@ describe('탭 레이아웃', () => {
   it('홈 탭에만 왼쪽 로고와 오른쪽 알림·메뉴 버튼이 붙는다', async () => {
     await render(<TabLayout />);
 
-    expect(screen.getAllByLabelText('Monity 로고')).toHaveLength(1);
+    expect(screen.getAllByLabelText('머니모리 로고')).toHaveLength(1);
     expect(screen.getAllByLabelText('알림')).toHaveLength(1);
     expect(screen.getAllByLabelText('메뉴')).toHaveLength(1);
   });

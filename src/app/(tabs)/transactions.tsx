@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { money } from '@/components/Money';
-import { TypeDot } from '@/components/TypeDot';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { defaultCategories } from '@/constants/categories';
 import { Screen } from '@/components/Screen';
 import {
   addTransaction,
@@ -108,6 +109,14 @@ export default function TransactionsScreen() {
           <Button title="수입" color={type === 'income' ? colors.income : colors.textSubtle} onPress={() => setType('income')} />
         </View>
         <TextInput value={amount} onChangeText={setAmount} placeholder="금액" keyboardType="numeric" style={styles.input} />
+        <View style={styles.chips}>
+          {defaultCategories(type).map((c) => (
+            <Pressable key={c.name} onPress={() => setCategory(c.name)} accessibilityRole="button" accessibilityLabel={`${c.name} 카테고리 선택`} style={[styles.categoryChip, category === c.name && styles.categoryChipActive]}>
+              <CategoryIcon name={c.name} type={type} size={20} />
+              <Text style={[styles.chipText, category === c.name && styles.chipTextActive]}>{c.name}</Text>
+            </Pressable>
+          ))}
+        </View>
         <TextInput value={category} onChangeText={setCategory} placeholder="카테고리" style={styles.input} />
         <TextInput value={date} onChangeText={setDate} placeholder="날짜 (YYYY-MM-DD)" style={styles.input} />
         <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" style={styles.input} />
@@ -141,8 +150,9 @@ export default function TransactionsScreen() {
       ) : (
         items.map((item) => (
           <Pressable key={item.id} onPress={() => startEdit(item)} onLongPress={() => confirmDelete(item)} style={styles.item}>
+            <CategoryIcon name={item.category} type={item.type} />
             <View style={styles.itemMain}>
-              <View style={styles.categoryRow}><TypeDot type={item.type} /><Text style={styles.category}>{item.category}</Text></View>
+              <Text style={styles.category}>{item.category}</Text>
               <Text style={styles.date}>{item.occurredAt}{item.memo ? ` · ${item.memo}` : ''}</Text>
             </View>
             <View style={styles.itemSide}>
@@ -173,6 +183,8 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', justifyContent: 'space-around' },
   input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, padding: 12 },
   subheading: { fontSize: 18, fontWeight: '600' },
+  categoryChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingLeft: 6, paddingRight: 12, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  categoryChipActive: { backgroundColor: colors.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   chipActive: { backgroundColor: colors.primary },
@@ -181,9 +193,8 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted },
   hint: { color: colors.textSubtle, fontSize: 12 },
   item: { paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', justifyContent: 'space-between' },
-  itemMain: { flex: 1, paddingRight: 12 },
+  itemMain: { flex: 1 },
   itemSide: { alignItems: 'flex-end', gap: 6 },
-  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   category: { fontWeight: '600' },
   amount: { flexShrink: 1, fontWeight: '600', color: colors.text },
   date: { color: colors.textMuted, marginTop: 3 },
