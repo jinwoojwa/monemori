@@ -3,12 +3,17 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 172개. CI(`verify`)도 통과.
-- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F009(홈 월 요약·예산 도넛), F010(개발용 샘플 데이터), F011(홈 디자인 개편·모카 테마), F012(기본 카테고리와 아이콘), F014(앱 이름·앱 아이콘), F007(Git·GitHub 운영 체계).
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 177개. CI(`verify`)도 통과.
+- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F009(홈 월 요약·예산 도넛), F010(개발용 샘플 데이터), F011(홈 디자인 개편·모카 테마), F012(기본 카테고리와 아이콘), F014(앱 이름·앱 아이콘), F015(분석 탭·탭 아이콘), F007(Git·GitHub 운영 체계).
 - 대기: F005(배포), F008(구독 알림, F003에서 분리, 가장 마지막에 구현).
 - 저장소: `jinwoojwa/monemori` (private; 2026-11-28 monity에서 이름 변경, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
+
+### 2026-11-29
+
+- 하단 탭을 5개(홈, 내역, 분석, 구독, 리포트)로 구성. 분석 탭(`src/app/(tabs)/analysis.tsx`)은 내역을 차트로 분석해 주는 화면이 될 자리이며 지금은 준비 중 안내만 있는 빈 화면. 탭 순서·분석 화면 테스트 추가.
+- 하단 탭 아이콘 적용: 받은 `monemori-nav` SVG 5개(home·transactions·analysis·subscription·report)를 `assets/nav-icons/`에 두고 `scripts/build-icons.mjs`(기존 `build-category-icons.mjs`를 확장·개명)로 `constants/navIconXml.ts` 생성. 선 색 `#5B4636`을 `currentColor`로 치환해 `NavIcon`이 탭 활성(모카)·비활성(보조) 색을 입힘. 각 탭 `tabBarIcon` 연결, 테스트 추가.
 
 ### 2026-11-28 (카테고리)
 

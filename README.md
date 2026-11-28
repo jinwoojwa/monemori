@@ -9,6 +9,7 @@
 - **홈**: 이번 달 잔액, 수입, 지출, 구독 고정 지출 요약
 - **내역**: 수입·지출 입력, 수정, 삭제, 유형·카테고리·월 필터
 - **구독**: 정기 구독 등록, 수정, 해지/재개, 삭제
+- **분석**: 내역을 차트로 분석하는 탭 (준비 중, 현재는 빈 화면)
 - **리포트**: 월 선택, 최근 6개월 수입·지출 차트, 카테고리별 집계, 다음 달 예상 구독 고정비, 내역 CSV 내보내기·가져오기
 
 예정: 구독 결제 예정 알림, 배포 준비. 진행 상황은 [PROGRESS.md](PROGRESS.md), 태스크 목록은 [feature_list.json](feature_list.json)에 있습니다.
@@ -16,7 +17,7 @@
 ## 기술 스택
 
 - React Native + Expo (SDK 58) + TypeScript
-- Expo Router (파일 기반 라우팅, 탭 4개)
+- Expo Router (파일 기반 라우팅, 탭 5개)
 - `expo-sqlite` 로컬 데이터베이스, 스키마 버전은 `PRAGMA user_version`으로 관리
 - `expo-file-system`, `expo-sharing`, `expo-document-picker` (CSV 내보내기·가져오기)
 - 테스트: `jest-expo`, `@testing-library/react-native`

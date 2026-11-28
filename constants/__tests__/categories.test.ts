@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { categoryIconKey, defaultCategories, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/constants/categories';
 import { CATEGORY_ICON_XML } from '@/constants/categoryIconXml';
+import { NAV_ICON_XML } from '@/constants/navIconXml';
 
 describe('기본 카테고리', () => {
   it('지출 13개(12 + 기타), 수입 6개(5 + 기타)이고 유형 안에서 이름이 겹치지 않는다', () => {
@@ -51,6 +52,18 @@ describe('생성된 아이콘 파일', () => {
     for (const file of files) {
       const xml = readFileSync(join(dir, file), 'utf8').trim().replace(/\r?\n\s*/g, '');
       expect(CATEGORY_ICON_XML[file.replace(/\.svg$/, '') as keyof typeof CATEGORY_ICON_XML]).toBe(xml);
+    }
+  });
+});
+
+describe('생성된 탭 아이콘 파일', () => {
+  it('assets/nav-icons의 SVG와 constants/navIconXml.ts가 일치한다 (선 색은 currentColor로 치환)', () => {
+    const dir = join(__dirname, '..', '..', 'assets', 'nav-icons');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.svg')).sort();
+    expect(files.map((f) => f.replace(/\.svg$/, ''))).toEqual(Object.keys(NAV_ICON_XML).sort());
+    for (const file of files) {
+      const xml = readFileSync(join(dir, file), 'utf8').trim().replace(/\r?\n\s*/g, '').replaceAll('stroke="#5B4636"', 'stroke="currentColor"');
+      expect(NAV_ICON_XML[file.replace(/\.svg$/, '') as keyof typeof NAV_ICON_XML]).toBe(xml);
     }
   });
 });

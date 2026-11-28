@@ -11,12 +11,13 @@ jest.mock('expo-router', () => {
     mockScreenOptions = screenOptions;
     return React.createElement(React.Fragment, null, children);
   };
-  Tabs.Screen = ({ name, options }: { name: string; options?: { title?: string; headerTitle?: string; headerLeft?: () => unknown; headerRight?: () => unknown } }) =>
+  Tabs.Screen = ({ name, options }: { name: string; options?: { title?: string; headerTitle?: string; headerLeft?: () => unknown; headerRight?: () => unknown; tabBarIcon?: (p: { color: string; size: number }) => unknown } }) =>
     React.createElement(
       React.Fragment,
       null,
       React.createElement(Text, null, `${name}:${options?.title}`),
       options?.headerTitle === '' ? React.createElement(Text, null, `${name}:헤더제목없음`) : null,
+      options?.tabBarIcon ? options.tabBarIcon({ color: '#123456', size: 24 }) : null,
       options?.headerLeft ? options.headerLeft() : null,
       options?.headerRight ? options.headerRight() : null,
     );
@@ -24,13 +25,18 @@ jest.mock('expo-router', () => {
 });
 
 describe('탭 레이아웃', () => {
-  it('탭 4개가 순서대로 있다', async () => {
+  it('탭 5개(홈, 내역, 분석, 구독, 리포트)가 순서대로 있다', async () => {
     await render(<TabLayout />);
 
     expect(screen.getByText('index:홈')).toBeTruthy();
     expect(screen.getByText('transactions:내역')).toBeTruthy();
+    expect(screen.getByText('analysis:분석')).toBeTruthy();
     expect(screen.getByText('subscriptions:구독')).toBeTruthy();
     expect(screen.getByText('reports:리포트')).toBeTruthy();
+
+    // 홈 탭의 '헤더제목없음' 표시는 순서 검사에서 제외한다.
+    const order = screen.getAllByText(/^[a-z]+:(?!헤더제목없음)[가-힣]+$/).map((node) => node.props.children as string);
+    expect(order).toEqual(['index:홈', 'transactions:내역', 'analysis:분석', 'subscriptions:구독', 'reports:리포트']);
   });
 
   it('홈 탭에만 왼쪽 로고와 오른쪽 알림·메뉴 버튼이 붙는다', async () => {
@@ -47,6 +53,15 @@ describe('탭 레이아웃', () => {
     expect(screen.getByText('index:홈')).toBeTruthy();
     expect(screen.getByText('index:헤더제목없음')).toBeTruthy();
     expect(screen.queryByText('transactions:헤더제목없음')).toBeNull();
+  });
+
+  it('각 탭에 자기 아이콘이 붙는다', async () => {
+    await render(<TabLayout />);
+    const hidden = { includeHiddenElements: true };
+
+    for (const key of ['home', 'transactions', 'analysis', 'subscription', 'report']) {
+      expect(screen.getAllByTestId(`nav-icon-${key}`, hidden)).toHaveLength(1);
+    }
   });
 
   it('테마 토큰으로 헤더·탭 바·배경 색을 지정한다', async () => {

@@ -5,9 +5,9 @@
 | 경로              | 역할                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------ |
 | `src/app/`        | Expo Router 라우트 전용. 화면과 `_layout.tsx`만 둔다. 비라우트 코드 금지             |
-| `src/app/(tabs)/` | 탭 화면: 홈(`index`), 내역(`transactions`), 구독(`subscriptions`), 리포트(`reports`) |
-| `constants/`      | 디자인 토큰(`theme.ts`), 기본 카테고리(`categories.ts`), 카테고리 아이콘 SVG 묶음(`categoryIconXml.ts`, 자동 생성) |
-| `assets/category-icons/` | 카테고리 아이콘 SVG 원본. 바꾸면 `npm run build:icons`로 `constants/categoryIconXml.ts`를 다시 생성한다 |
+| `src/app/(tabs)/` | 탭 화면: 홈(`index`), 내역(`transactions`), 분석(`analysis`), 구독(`subscriptions`), 리포트(`reports`) |
+| `constants/`      | 디자인 토큰(`theme.ts`), 기본 카테고리(`categories.ts`), 카테고리·탭 아이콘 SVG 묶음(`categoryIconXml.ts`, `navIconXml.ts`, 자동 생성) |
+| `assets/category-icons/`, `assets/nav-icons/` | 카테고리·하단 탭 아이콘 SVG 원본. 바꾸면 `npm run build:icons`로 `constants/*IconXml.ts`를 다시 생성한다 (탭 아이콘은 선 색을 `currentColor`로 바꿔 활성·비활성 색을 입힌다) |
 | `components/`     | 재사용 UI 컴포넌트 (`Screen`, `Money` 등)                                            |
 | `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리)                 |
 | `types/`          | 도메인 타입 (`domain.ts`)                                                            |
