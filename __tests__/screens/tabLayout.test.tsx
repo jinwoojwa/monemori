@@ -39,9 +39,17 @@ describe('탭 레이아웃', () => {
     expect(order).toEqual(['index:홈', 'transactions:내역', 'analysis:분석', 'subscriptions:구독', 'reports:리포트']);
   });
 
-  it('홈 탭에만 왼쪽 로고와 오른쪽 알림·메뉴 버튼이 붙는다', async () => {
+  it('모든 탭이 같은 좌우 헤더(로고, 알림·메뉴)를 기본 옵션으로 공유하고 탭이 따로 덮어쓰지 않는다', async () => {
     await render(<TabLayout />);
+    const { headerLeft, headerRight } = mockScreenOptions as { headerLeft: () => unknown; headerRight: () => unknown };
 
+    // 기본 옵션에 있으므로 어느 탭에서든 같은 컴포넌트가 그려진다.
+    expect(typeof headerLeft).toBe('function');
+    expect(typeof headerRight).toBe('function');
+    // 개별 탭 옵션에는 좌우 헤더가 없다.
+    expect(screen.queryAllByLabelText('머니모리 로고')).toHaveLength(0);
+
+    await render(<>{headerLeft()}{headerRight()}</>);
     expect(screen.getAllByLabelText('머니모리 로고')).toHaveLength(1);
     expect(screen.getAllByLabelText('알림')).toHaveLength(1);
     expect(screen.getAllByLabelText('메뉴')).toHaveLength(1);

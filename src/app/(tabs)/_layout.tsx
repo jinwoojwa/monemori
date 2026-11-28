@@ -16,6 +16,11 @@ export default function TabLayout() {
       headerTitleAlign: 'center',
       headerShadowVisible: false,
       headerStyle: { backgroundColor: colors.background },
+      // 모든 탭이 같은 좌우 헤더(앱 아이콘, 알림·메뉴)를 쓴다. 가운데는 탭 제목이다.
+      headerLeft: () => <HeaderLogo />,
+      headerLeftContainerStyle: { paddingLeft: 16 },
+      headerRight: () => <HeaderActions />,
+      headerRightContainerStyle: { paddingRight: 8 },
       headerTitleStyle: { color: colors.text, fontWeight: '600' },
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.textMuted,
@@ -30,10 +35,6 @@ export default function TabLayout() {
         // 탭 이름은 '홈'으로 두고, 헤더 가운데 제목만 비운다.
         headerTitle: '',
         tabBarIcon: tabIcon('home'),
-        headerLeft: () => <HeaderLogo />,
-        headerLeftContainerStyle: { paddingLeft: 16 },
-        headerRight: () => <HeaderActions />,
-        headerRightContainerStyle: { paddingRight: 8 },
       }}
     />
     <Tabs.Screen name="transactions" options={{ title: '내역', tabBarIcon: tabIcon('transactions') }} />
