@@ -22,3 +22,14 @@ export function formatMoneyCompact(value: number): string {
   const decimal = tenths % 10;
   return `${value < 0 ? '-' : ''}${number.format(whole)}${decimal ? `.${decimal}` : ''}${label}원`;
 }
+
+const MAX_AMOUNT_DIGITS = 15;
+
+/**
+ * 금액 입력창용 포맷. 숫자 이외의 글자는 지우고 맨 앞의 0을 없앤 뒤 천 단위마다 쉼표를 넣는다.
+ * "50000" → "50,000", "12abc" → "12", "" → "". 안전한 정수 범위를 넘지 않도록 15자리까지만 받는다.
+ */
+export function formatAmountInput(text: string): string {
+  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, MAX_AMOUNT_DIGITS);
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}

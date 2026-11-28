@@ -9,7 +9,7 @@
 | `constants/`      | 디자인 토큰(`theme.ts`), 기본 카테고리(`categories.ts`), 카테고리·탭 아이콘 SVG 묶음(`categoryIconXml.ts`, `navIconXml.ts`, 자동 생성) |
 | `assets/category-icons/`, `assets/nav-icons/` | 카테고리·하단 탭 아이콘 SVG 원본. 바꾸면 `npm run build:icons`로 `constants/*IconXml.ts`를 다시 생성한다 (탭 아이콘은 선 색을 `currentColor`로 바꿔 활성·비활성 색을 입힌다) |
 | `components/`     | 재사용 UI 컴포넌트 (`Screen`, `Money` 등)                                            |
-| `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리)                 |
+| `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리), `date.ts`(날짜·달력 계산), `month.ts`(월 계산) |
 | `types/`          | 도메인 타입 (`domain.ts`)                                                            |
 | `docs/`           | 프로젝트 규칙·설계 문서                                                              |
 
@@ -37,5 +37,5 @@
 ## 카테고리
 
 - 기본 카테고리는 `constants/categories.ts`에 있다. 지출 13개(식비, 카페·간식, 교통, 주거·공과금, 통신, 쇼핑, 생활용품, 건강·의료, 문화·여가, 교육, 경조사·선물, 구독, 기타), 수입 6개(급여, 부수입, 용돈, 금융수익, 환급·정산, 기타).
-- 내역의 `category`는 이름 텍스트다. 기본 목록에 없는 카테고리(직접 입력)도 저장할 수 있다.
+- 내역의 `category`는 이름 텍스트다. 입력 화면(내역 모달)에서는 카테고리 선택 필드를 눌러 시트에서 기본 카테고리만 고를 수 있고 직접 입력창은 없다. 다만 데이터에는 기본 목록에 없는 카테고리(이전에 입력했거나 CSV 가져오기로 들어온 것)가 있을 수 있어, 표시는 이니셜 배지로 하고 수정 화면에서는 그 카테고리를 칩으로 함께 보여 준다.
 - 아이콘은 `CategoryIcon`이 이름으로 찾아 SVG를 그리고, 기본 목록에 없으면 첫 글자 이니셜 배지를 그린다. `기타`는 수입·지출이 같은 아이콘(`other`)을 쓴다.
