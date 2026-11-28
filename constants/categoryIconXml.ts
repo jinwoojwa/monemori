@@ -1,4 +1,4 @@
-// 자동 생성 파일: scripts/build-category-icons.mjs (원본: assets/category-icons/*.svg)
+// 자동 생성 파일: scripts/build-icons.mjs (원본: assets/category-icons/*.svg)
 // 직접 수정하지 말고 SVG를 고친 뒤 `npm run build:icons`를 실행한다.
 export const CATEGORY_ICON_XML = {
   expense_cafe: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#5B4636\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9h14v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z\" fill=\"#D9C5AF\"/><path d=\"M18 10h1a3 3 0 0 1 0 6h-1M3 22h18M8 6c-2-2 2-2 0-4m5 4c-2-2 2-2 0-4\"/></svg>",

@@ -125,5 +125,23 @@
     "dependencies": [
       "F012"
     ]
+  },
+  {
+    "id": "F015",
+    "name": "분석 탭과 하단 탭 아이콘",
+    "description": "하단 탭을 홈·내역·분석·구독·리포트 5개로 구성하고 분석 탭(빈 화면 자리표시자) 추가, 탭 아이콘 SVG 5개 적용(assets/nav-icons → constants/navIconXml.ts, currentColor). 분석 탭의 차트 내용은 후속",
+    "status": "completed",
+    "dependencies": [
+      "F012"
+    ]
+  },
+  {
+    "id": "F016",
+    "name": "분석 탭 차트",
+    "description": "내역을 차트로 분석하는 분석 탭 내용 구현. 리포트 탭과의 역할 구분을 먼저 정한다",
+    "status": "pending",
+    "dependencies": [
+      "F015"
+    ]
   }
 ]
