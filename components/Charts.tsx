@@ -109,6 +109,54 @@ export function DonutChart({
   );
 }
 
+/** 여러 칸으로 나뉜 도넛. 각 칸의 ratio 합이 1이고, 12시 방향부터 시계 방향으로 이어서 채운다. 칸 사이에 작은 틈을 둔다. */
+export function SegmentedDonut({
+  segments,
+  size = 140,
+  strokeWidth = 22,
+  children,
+}: {
+  segments: { key: string; ratio: number; color: string }[];
+  size?: number;
+  strokeWidth?: number;
+  children?: ReactNode;
+}) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const center = size / 2;
+  const gap = segments.length > 1 ? 2 : 0;
+  // 각 칸이 시작하는 위치(둘레 기준 길이)를 앞 칸들의 길이를 더해 미리 구한다.
+  const lengths = segments.map((segment) => Math.max(segment.ratio * circumference, 0));
+  const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        {segments.map((segment, i) => {
+          const length = lengths[i];
+          const start = starts[i];
+          if (length <= 0) return null;
+          return (
+            <Circle
+              key={segment.key}
+              testID={`donut-segment-${segment.key}`}
+              cx={center}
+              cy={center}
+              r={radius}
+              stroke={segment.color}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${Math.max(length - gap, 0.5)} ${circumference}`}
+              strokeDashoffset={-start}
+              fill="none"
+              transform={`rotate(-90 ${center} ${center})`}
+            />
+          );
+        })}
+      </Svg>
+      <View style={styles.donutCenter} pointerEvents="none">{children}</View>
+    </View>
+  );
+}
+
 export const INCOME_COLOR = colors.chartIncome;
 export const EXPENSE_COLOR = colors.primary;
 
