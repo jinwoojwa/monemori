@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
 import { initializeDatabase } from '@/lib/database';
@@ -62,6 +62,15 @@ describe('리포트 화면', () => {
 
     expect(await screen.findByText(title(previous))).toBeTruthy();
     expect(screen.queryByTestId('month-picker')).toBeNull();
+  });
+
+  it('월 제목 아래에 눌러서 고를 수 있다는 은은한 선이 글자와 간격을 두고 있다', async () => {
+    await render(<ReportsScreen />);
+
+    const style = StyleSheet.flatten((await screen.findByLabelText('월 선택 열기')).props.style);
+
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.paddingBottom).toBeGreaterThan(0);
   });
 
   it('이번 달에서는 다음 달로 이동할 수 없다', async () => {

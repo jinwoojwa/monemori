@@ -189,7 +189,8 @@ const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { fontSize: 32, paddingHorizontal: 8, color: colors.primary },
   arrowDisabled: { color: colors.borderStrong },
-  headingButton: { flexDirection: 'row', alignItems: 'center' },
+  // 눌러서 월을 고를 수 있다는 단서로 제목 아래에 은은한 선을 둔다. 글자 밑줄은 간격을 조절할 수 없어 아래 테두리로 그린다.
+  headingButton: { flexDirection: 'row', alignItems: 'center', paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
   heading: { fontSize: 22, fontWeight: '600' },
   todayButton: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   todayText: { color: colors.primary, fontSize: 13 },

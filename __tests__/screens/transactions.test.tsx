@@ -220,6 +220,15 @@ describe('내역 화면', () => {
     expect(screen.queryByTestId('month-picker')).toBeNull();
   });
 
+  it('월 제목 아래에 눌러서 고를 수 있다는 은은한 선이 글자와 간격을 두고 있다', async () => {
+    await render(<TransactionsScreen />);
+
+    const style = StyleSheet.flatten(screen.getByLabelText('월 선택 열기').props.style);
+
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.paddingBottom).toBeGreaterThan(0);
+  });
+
   it('이번 달에서는 다음 달로 이동할 수 없다', async () => {
     await render(<TransactionsScreen />);
 
