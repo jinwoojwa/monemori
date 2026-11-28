@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { SvgXml } from 'react-native-svg';
 import { CATEGORY_ICON_XML } from '@/constants/categoryIconXml';
 import { categoryIconKey } from '@/constants/categories';

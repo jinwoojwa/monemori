@@ -1,4 +1,5 @@
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { clearSampleData, seedSampleData } from '@/lib/sampleData';
 import { colors, radius } from '@/constants/theme';
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '@/constants/theme';
 import { barRatio, maxOf } from '@/lib/chart';

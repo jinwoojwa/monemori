@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { BudgetCard } from '@/components/BudgetCard';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { MonthPickerModal } from '@/components/MonthPickerModal';

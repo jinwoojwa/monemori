@@ -3,6 +3,7 @@ import type { ColorValue } from 'react-native';
 import { HeaderActions, HeaderLogo } from '@/components/HeaderParts';
 import { NavIcon } from '@/components/NavIcon';
 import type { NavIconKey } from '@/constants/navIconXml';
+import { FONTS } from '@/components/Text';
 import { colors } from '@/constants/theme';
 
 const tabIcon = (name: NavIconKey) =>
@@ -21,7 +22,8 @@ export default function TabLayout() {
       headerLeftContainerStyle: { paddingLeft: 16 },
       headerRight: () => <HeaderActions />,
       headerRightContainerStyle: { paddingRight: 8 },
-      headerTitleStyle: { color: colors.text, fontWeight: '600' },
+      headerTitleStyle: { color: colors.text, fontFamily: FONTS.semibold },
+      tabBarLabelStyle: { fontFamily: FONTS.regular },
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.textMuted,
       tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },

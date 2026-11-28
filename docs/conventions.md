@@ -17,6 +17,7 @@
 
 - `strict` 모드를 유지하고 `any`는 쓰지 않는다.
 - 타입 전용 import는 `import type`을 쓴다.
+- 글자는 `react-native`의 `Text`·`TextInput`·`Button` 대신 `@/components/Text`의 `Text`·`TextInput`과 `@/components/AppButton`을 쓴다. 앱 폰트(Pretendard)는 굵기별 파일이라 이 래퍼가 `fontWeight`를 폰트 이름으로 바꿔 준다(테스트가 직접 import를 막는다). `fontWeight`는 400·600·700만 쓴다.
 - 색상·모서리는 `constants/theme.ts` 토큰(`colors`, `radius`)을 쓰고 hex 값을 화면에 하드코딩하지 않는다.
 - 스타일은 `StyleSheet.create`를 쓴다. 플랫폼 분기는 `Platform`을 사용하고 iOS/Android 양쪽에서 동작해야 한다.
 - 새 패키지는 `npx expo install <package>`로 추가한다. `npm install`로 직접 추가하지 않는다.

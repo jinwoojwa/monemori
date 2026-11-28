@@ -37,7 +37,7 @@
   {
     "id": "F005",
     "name": "배포 준비",
-    "description": "앱 아이콘(완료: assets/icon.png 등), 개인정보 처리방침, EAS Build/앱스토어 배포 설정",
+    "description": "앱 아이콘(완료: assets/icon.png 등), 개인정보 처리방침, EAS Build/앱스토어 배포 설정. 오픈소스 라이선스 고지(Pretendard OFL 등)를 앱 안에서 볼 수 있게 할 것(OFL은 배포본에 저작권 고지와 라이선스 문서를 포함해야 함)",
     "status": "pending",
     "dependencies": [
       "F004"
@@ -207,6 +207,15 @@
     "status": "pending",
     "dependencies": [
       "F021"
+    ]
+  },
+  {
+    "id": "F024",
+    "name": "앱 폰트 Pretendard 적용",
+    "description": "앱 폰트를 시스템 기본에서 Pretendard(Regular·SemiBold·Bold, OFL 1.1)로 변경. Text·TextInput·Button 래퍼(components/Text.tsx, AppButton)로 굵기→폰트 이름 매핑, 루트 레이아웃에서 useFonts로 로드(실패 시 시스템 폰트로 진행)",
+    "status": "completed",
+    "dependencies": [
+      "F020"
     ]
   }
 ]

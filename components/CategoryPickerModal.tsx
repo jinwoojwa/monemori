@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { colors, radius } from '@/constants/theme';
 import type { TransactionType } from '@/types/domain';

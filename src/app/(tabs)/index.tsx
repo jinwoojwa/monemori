@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
 import { Money, money } from '@/components/Money';
 import { CategoryIcon } from '@/components/CategoryIcon';
