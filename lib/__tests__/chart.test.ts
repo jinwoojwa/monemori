@@ -1,4 +1,4 @@
-import { barRatio, budgetUsage, maxOf } from '@/lib/chart';
+import { barRatio, budgetUsage, budgetUsageLabel, maxOf } from '@/lib/chart';
 
 describe('barRatio', () => {
   it('최대값 대비 비율을 0~1로 돌려준다', () => {
@@ -41,5 +41,14 @@ describe('budgetUsage', () => {
 
   it('지출이 0이면 0%다', () => {
     expect(budgetUsage(0, 1000000)).toMatchObject({ ratio: 0, percent: 0 });
+  });
+});
+
+describe('budgetUsageLabel', () => {
+  it('예산 안이면 퍼센트를, 정확히 다 쓰면 100%를, 넘기면 100%+를 돌려준다', () => {
+    expect(budgetUsageLabel(budgetUsage(250000, 1000000))).toBe('25%');
+    expect(budgetUsageLabel(budgetUsage(1000000, 1000000))).toBe('100%');
+    expect(budgetUsageLabel(budgetUsage(1000001, 1000000))).toBe('100%+');
+    expect(budgetUsageLabel(budgetUsage(15000000, 1000000))).toBe('100%+');
   });
 });

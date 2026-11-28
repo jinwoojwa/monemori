@@ -17,6 +17,7 @@
 
 - `strict` 모드를 유지하고 `any`는 쓰지 않는다.
 - 타입 전용 import는 `import type`을 쓴다.
+- 색상·모서리는 `constants/theme.ts` 토큰(`colors`, `radius`)을 쓰고 hex 값을 화면에 하드코딩하지 않는다.
 - 스타일은 `StyleSheet.create`를 쓴다. 플랫폼 분기는 `Platform`을 사용하고 iOS/Android 양쪽에서 동작해야 한다.
 - 새 패키지는 `npx expo install <package>`로 추가한다. `npm install`로 직접 추가하지 않는다.
 - Expo/RN API를 사용하기 전에 `AGENTS.md`의 지침대로 SDK 58 문서를 확인한다.

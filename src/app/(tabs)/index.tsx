@@ -1,168 +1,100 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { DonutChart, EXPENSE_COLOR, INCOME_COLOR } from '@/components/Charts';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius } from '@/constants/theme';
 import { Money, money } from '@/components/Money';
 import { Screen } from '@/components/Screen';
-import { budgetUsage } from '@/lib/chart';
+import { TypeDot } from '@/components/TypeDot';
 import { currentMonth } from '@/lib/month';
-import { getMonthlyBudget, listRecentTransactions, monthlySummary, setMonthlyBudget } from '@/lib/repositories';
-import { parseAmount } from '@/lib/validation';
-import type { MonthlySummary, Transaction } from '@/types/domain';
+import { listRecentTransactions, monthlySummary } from '@/lib/repositories';
+import type { MonthlySummary, Transaction, TransactionType } from '@/types/domain';
 
-const OVER_COLOR = '#B42318';
 const RECENT_COUNT = 5;
 
 export default function HomeScreen() {
   const [month, setMonth] = useState(currentMonth);
   const [summary, setSummary] = useState<MonthlySummary>({ income: 0, expense: 0, subscriptionExpense: 0 });
   const [recent, setRecent] = useState<Transaction[]>([]);
-  const [budget, setBudget] = useState<number | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [budgetText, setBudgetText] = useState('');
-  const [error, setError] = useState<string | null>(null);
   // 화면에 돌아올 때마다 현재 월을 다시 계산한다. (앱을 켜 둔 채 월이 바뀌어도 반영)
   useFocusEffect(useCallback(() => {
     const now = currentMonth();
     setMonth(now);
     monthlySummary(now).then(setSummary);
-    getMonthlyBudget().then(setBudget);
     listRecentTransactions(RECENT_COUNT).then(setRecent);
   }, []));
   const balance = summary.income - summary.expense;
-  // 예산 소진율에는 활성 구독 고정비를 포함한다.
-  const spent = summary.expense + summary.subscriptionExpense;
-
-  const startEditing = () => {
-    setBudgetText(budget ? String(budget) : '');
-    setError(null);
-    setEditing(true);
-  };
-  const saveBudget = async () => {
-    const amount = parseAmount(budgetText);
-    if (amount === null) {
-      setError('예산은 1원 이상의 정수로 입력해 주세요.');
-      return;
-    }
-    await setMonthlyBudget(amount);
-    setBudget(amount);
-    setEditing(false);
-  };
 
   return <Screen>
-    <Text style={styles.title}>{month.replace('-', '년 ')}월 요약</Text>
+    <View style={styles.section}>
+    <Text style={styles.sectionTitle}>{month.replace('-', '년 ')}월 요약</Text>
     <View style={styles.row}>
-      <SummaryCard label="수입" value={summary.income} color={INCOME_COLOR} background="#E7F5EE" />
-      <SummaryCard label="지출" value={summary.expense} color={EXPENSE_COLOR} background="#FCEBEB" />
+      <SummaryCard label="수입" type="income" value={summary.income} />
+      <SummaryCard label="지출" type="expense" value={summary.expense} />
     </View>
-    <View style={styles.balance}><Text style={styles.balanceLabel}>이번 달 잔액</Text><Money value={balance} style={styles.balanceText} /></View>
-    <BudgetSection
-      budget={budget}
-      spent={spent}
-      editing={editing}
-      budgetText={budgetText}
-      error={error}
-      onChangeText={setBudgetText}
-      onEdit={startEditing}
-      onSave={saveBudget}
-      onCancel={() => setEditing(false)}
-    />
+    <View style={styles.balance}>
+      <View style={styles.balanceMain}>
+        <Text style={styles.balanceLabel}>이번 달 잔액</Text>
+        <Money value={balance} compact fit style={styles.balanceText} />
+      </View>
+    </View>
+    </View>
 
+    <View style={[styles.section, styles.sectionSpaced]}>
     <View style={styles.recentHeader}>
       <Text style={styles.sectionTitle}>최근 내역</Text>
       <Pressable onPress={() => router.push('/transactions')} accessibilityRole="link"><Text style={styles.link}>전체 보기</Text></Pressable>
     </View>
-    {recent.length === 0
-      ? <View style={styles.empty}><Text style={styles.label}>아직 내역이 없어요. 내역 탭에서 추가해 보세요.</Text></View>
-      : recent.map((t) => <RecentItem key={t.id} transaction={t} />)}
+    <View style={styles.recentCard}>
+      {recent.length === 0
+        ? <Text style={[styles.label, styles.empty]}>아직 내역이 없어요. 내역 탭에서 추가해 보세요.</Text>
+        : recent.map((t, i) => <RecentItem key={t.id} transaction={t} divider={i > 0} />)}
+    </View>
+    </View>
   </Screen>;
 }
 
-function RecentItem({ transaction: t }: { transaction: Transaction }) {
+function RecentItem({ transaction: t, divider }: { transaction: Transaction; divider: boolean }) {
   const isIncome = t.type === 'income';
-  return <View style={styles.item}>
+  return <View style={[styles.item, divider && styles.itemDivider]}>
     <View style={styles.itemMain}>
-      <Text style={styles.itemTitle}>{t.category}</Text>
+      <View style={styles.itemTitleRow}><TypeDot type={t.type} /><Text style={styles.itemTitle}>{t.category}</Text></View>
       <Text style={styles.label} numberOfLines={1}>{t.occurredAt}{t.memo ? ` · ${t.memo}` : ''}</Text>
     </View>
-    <Text style={[styles.itemAmount, { color: isIncome ? INCOME_COLOR : EXPENSE_COLOR }]}>{isIncome ? '+' : '-'}{money(t.amount)}</Text>
+    <Text style={styles.itemAmount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{isIncome ? '+' : '-'}{money(t.amount)}</Text>
   </View>;
 }
 
-function SummaryCard({ label, value, color, background }: { label: string; value: number; color: string; background: string }) {
-  return <View style={[styles.stat, { backgroundColor: background }]}>
-    <Text style={[styles.statLabel, { color }]}>{label}</Text>
-    <Text style={[styles.value, { color }]}>{money(value)}</Text>
-  </View>;
-}
-
-type BudgetSectionProps = {
-  budget: number | null;
-  spent: number;
-  editing: boolean;
-  budgetText: string;
-  error: string | null;
-  onChangeText: (text: string) => void;
-  onEdit: () => void;
-  onSave: () => void;
-  onCancel: () => void;
-};
-
-function BudgetSection({ budget, spent, editing, budgetText, error, onChangeText, onEdit, onSave, onCancel }: BudgetSectionProps) {
-  const usage = budget ? budgetUsage(spent, budget) : null;
-  const color = usage?.over ? OVER_COLOR : EXPENSE_COLOR;
-  return <View style={styles.budgetCard}>
-    <Text style={styles.sectionTitle}>예산 소진율</Text>
-    <View style={styles.donutWrap}>
-      <DonutChart ratio={usage?.ratio ?? 0} color={color}>
-        {usage
-          ? <Text style={[styles.percent, { color }]} accessibilityLabel={`예산의 ${usage.percent}퍼센트 사용`}>{usage.percent}%</Text>
-          : <Text style={styles.label}>예산 미설정</Text>}
-      </DonutChart>
-    </View>
-    {usage && budget
-      ? <View style={styles.budgetInfo}>
-          <Text style={[styles.label, styles.center]}>예산 {money(budget)} 중 {money(spent)} 사용 (구독 고정비 포함)</Text>
-          <Text style={[styles.remaining, { color }]}>{usage.over ? `${money(-usage.remaining)} 초과` : `${money(usage.remaining)} 남음`}</Text>
-        </View>
-      : <Text style={styles.hint}>월 예산을 설정하면 지출이 얼마나 쌓였는지 보여드려요.</Text>}
-    {editing
-      ? <View style={styles.form}>
-          <TextInput value={budgetText} onChangeText={onChangeText} placeholder="월 예산 (원)" keyboardType="numeric" style={styles.input} />
-          {error && <Text style={styles.error}>{error}</Text>}
-          <View style={styles.actions}><Button title="저장" onPress={onSave} /><Button title="취소" color="#667085" onPress={onCancel} /></View>
-        </View>
-      : <Button title={budget ? '예산 수정' : '예산 설정'} onPress={onEdit} />}
+function SummaryCard({ label, type, value }: { label: string; type: TransactionType; value: number }) {
+  return <View style={styles.stat}>
+    <View style={styles.statHeader}><TypeDot type={type} /><Text style={styles.statLabel}>{label}</Text></View>
+    <Money value={value} compact fit style={styles.value} />
   </View>;
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
-  sectionTitle: { fontSize: 18, fontWeight: '700' },
-  label: { color: '#667085', fontSize: 14 },
+  // 섹션 제목은 요약·최근 내역 모두 같은 스타일을 쓴다. 섹션 사이에는 Screen의 gap에 더해 여백을 둔다.
+  section: { gap: 16 },
+  sectionSpaced: { marginTop: 16 },
+  sectionTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
+  label: { color: colors.textMuted, fontSize: 14 },
   row: { flexDirection: 'row', gap: 12 },
-  stat: { flex: 1, padding: 16, borderRadius: 12, gap: 8 },
-  statLabel: { fontSize: 14, fontWeight: '600' },
-  value: { fontSize: 19, fontWeight: '700' },
-  budgetCard: { borderWidth: 1, borderColor: '#EAECF0', borderRadius: 16, padding: 16, gap: 12 },
-  donutWrap: { alignItems: 'center' },
-  percent: { fontSize: 32, fontWeight: '700' },
-  budgetInfo: { alignItems: 'center', gap: 4 },
-  center: { textAlign: 'center' },
-  hint: { color: '#667085', fontSize: 14, textAlign: 'center' },
-  remaining: { fontSize: 16, fontWeight: '700' },
-  form: { gap: 10, backgroundColor: '#F9FAFB', padding: 14, borderRadius: 12 },
-  input: { backgroundColor: 'white', borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 8, padding: 12 },
-  error: { color: OVER_COLOR },
-  actions: { flexDirection: 'row', gap: 12, justifyContent: 'center' },
-  balance: { backgroundColor: '#1D3557', padding: 20, borderRadius: 16, gap: 8 },
-  balanceLabel: { color: '#D0D5DD', fontSize: 14 },
-  balanceText: { color: 'white', fontSize: 28, fontWeight: '700' },
+  stat: { flex: 1, padding: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, gap: 8 },
+  statHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statLabel: { fontSize: 14, color: colors.textMuted },
+  value: { fontSize: 19, fontWeight: '600', color: colors.text },
+  balance: { backgroundColor: colors.primary, padding: 22, borderRadius: radius.card, gap: 8 },
+  balanceMain: { gap: 8 },
+  balanceLabel: { color: colors.onPrimaryMuted, fontSize: 14 },
+  balanceText: { color: colors.onPrimary, fontSize: 28, fontWeight: '600' },
   recentHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  link: { color: '#1D3557', fontSize: 14, fontWeight: '600' },
-  empty: { padding: 20, borderRadius: 12, backgroundColor: '#F2F4F7' },
-  item: { padding: 16, borderWidth: 1, borderColor: '#EAECF0', borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  link: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  // 최근 내역은 카드 하나 안에 항목 사이 구분선으로 보여준다.
+  recentCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, overflow: 'hidden' },
+  empty: { padding: 20 },
+  item: { paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  itemDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   itemMain: { flex: 1, paddingRight: 12, gap: 4 },
-  itemTitle: { fontSize: 16, fontWeight: '700' },
-  itemAmount: { fontSize: 16, fontWeight: '700' },
+  itemTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  itemTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  itemAmount: { flexShrink: 1, fontSize: 16, fontWeight: '600', color: colors.text },
 });

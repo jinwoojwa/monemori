@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { colors } from '@/constants/theme';
 import { barRatio, maxOf } from '@/lib/chart';
 import type { MonthlyTotal } from '@/types/domain';
 
@@ -68,12 +69,14 @@ function Legend({ color, label }: { color: string; label: string }) {
 export function DonutChart({
   ratio,
   color,
+  trackColor = colors.border,
   size = 160,
   strokeWidth = 18,
   children,
 }: {
   ratio: number;
   color: string;
+  trackColor?: string;
   size?: number;
   strokeWidth?: number;
   children?: ReactNode;
@@ -85,7 +88,7 @@ export function DonutChart({
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size}>
-        <Circle cx={center} cy={center} r={radius} stroke="#EAECF0" strokeWidth={strokeWidth} fill="none" />
+        <Circle cx={center} cy={center} r={radius} stroke={trackColor} strokeWidth={strokeWidth} fill="none" />
         {filled > 0 && (
           <Circle
             cx={center}
@@ -105,22 +108,22 @@ export function DonutChart({
   );
 }
 
-export const INCOME_COLOR = '#177245';
-export const EXPENSE_COLOR = '#BE3030';
+export const INCOME_COLOR = colors.chartIncome;
+export const EXPENSE_COLOR = colors.primary;
 
 const styles = StyleSheet.create({
-  track: { height: 8, borderRadius: 4, backgroundColor: '#EAECF0', overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
   legend: { flexDirection: 'row', gap: 12, marginBottom: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   swatch: { width: 10, height: 10, borderRadius: 2 },
-  legendText: { color: '#667085', fontSize: 12 },
+  legendText: { color: colors.textMuted, fontSize: 12 },
   chart: { flexDirection: 'row', justifyContent: 'space-between' },
   column: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 8 },
-  columnSelected: { backgroundColor: '#F2F4F7' },
+  columnSelected: { backgroundColor: colors.surfaceMuted },
   bars: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 12, borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  label: { marginTop: 6, color: '#667085', fontSize: 12 },
+  label: { marginTop: 6, color: colors.textMuted, fontSize: 12 },
   donutCenter: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-  labelSelected: { color: '#1D3557', fontWeight: '700' },
+  labelSelected: { color: colors.primary, fontWeight: '600' },
 });

@@ -1,5 +1,6 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { clearSampleData, seedSampleData } from '@/lib/sampleData';
+import { colors, radius } from '@/constants/theme';
 
 /** 개발 모드(`__DEV__`)에서만 보이는 샘플 데이터 넣기·지우기. 릴리스 빌드에서는 아무것도 그리지 않는다. */
 export function DevSampleData({ onChanged }: { onChanged: () => void }) {
@@ -28,10 +29,10 @@ export function DevSampleData({ onChanged }: { onChanged: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderStyle: 'dashed', borderColor: '#98A2B3', borderRadius: 12, padding: 14, gap: 8 },
-  title: { fontWeight: '700' },
-  caption: { color: '#667085', fontSize: 13 },
+  box: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.textSubtle, borderRadius: radius.card, padding: 14, gap: 8 },
+  title: { fontWeight: '600' },
+  caption: { color: colors.textMuted, fontSize: 13 },
   buttons: { flexDirection: 'row', gap: 8 },
-  button: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F2F4F7' },
-  text: { color: '#344054' },
+  button: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  text: { color: colors.textStrong },
 });

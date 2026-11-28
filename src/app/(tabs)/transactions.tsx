@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Money } from '@/components/Money';
+import { money } from '@/components/Money';
+import { TypeDot } from '@/components/TypeDot';
 import { Screen } from '@/components/Screen';
 import {
   addTransaction,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/repositories';
 import { formatLocalDate, isValidMonth, parseAmount, validateTransactionInput } from '@/lib/validation';
 import type { Transaction, TransactionType } from '@/types/domain';
+import { colors, radius } from '@/constants/theme';
 
 type TypeFilter = TransactionType | 'all';
 
@@ -102,15 +104,15 @@ export default function TransactionsScreen() {
       <Text style={styles.heading}>{editingId === null ? '수입 · 지출 기록' : '내역 수정'}</Text>
       <View style={styles.form}>
         <View style={styles.toggle}>
-          <Button title="지출" color={type === 'expense' ? '#BE3030' : '#98A2B3'} onPress={() => setType('expense')} />
-          <Button title="수입" color={type === 'income' ? '#177245' : '#98A2B3'} onPress={() => setType('income')} />
+          <Button title="지출" color={type === 'expense' ? colors.expense : colors.textSubtle} onPress={() => setType('expense')} />
+          <Button title="수입" color={type === 'income' ? colors.income : colors.textSubtle} onPress={() => setType('income')} />
         </View>
         <TextInput value={amount} onChangeText={setAmount} placeholder="금액" keyboardType="numeric" style={styles.input} />
         <TextInput value={category} onChangeText={setCategory} placeholder="카테고리" style={styles.input} />
         <TextInput value={date} onChangeText={setDate} placeholder="날짜 (YYYY-MM-DD)" style={styles.input} />
         <TextInput value={memo} onChangeText={setMemo} placeholder="메모 (선택)" style={styles.input} />
         <Button title={editingId === null ? '저장' : '수정 완료'} onPress={save} />
-        {editingId !== null && <Button title="취소" color="#667085" onPress={resetForm} />}
+        {editingId !== null && <Button title="취소" color={colors.textMuted} onPress={resetForm} />}
       </View>
 
       <Text style={styles.subheading}>내역</Text>
@@ -140,11 +142,11 @@ export default function TransactionsScreen() {
         items.map((item) => (
           <Pressable key={item.id} onPress={() => startEdit(item)} onLongPress={() => confirmDelete(item)} style={styles.item}>
             <View style={styles.itemMain}>
-              <Text style={styles.category}>{item.category}</Text>
+              <View style={styles.categoryRow}><TypeDot type={item.type} /><Text style={styles.category}>{item.category}</Text></View>
               <Text style={styles.date}>{item.occurredAt}{item.memo ? ` · ${item.memo}` : ''}</Text>
             </View>
             <View style={styles.itemSide}>
-              <Money value={item.amount} style={{ color: item.type === 'income' ? '#177245' : '#BE3030', fontWeight: '700' }} />
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{item.type === 'income' ? '+' : '-'}{money(item.amount)}</Text>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={8}>
                 <Text style={styles.delete}>삭제</Text>
               </Pressable>
@@ -166,22 +168,24 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '700' },
-  form: { gap: 10, backgroundColor: '#F9FAFB', padding: 14, borderRadius: 12 },
+  heading: { fontSize: 22, fontWeight: '600' },
+  form: { gap: 10, backgroundColor: colors.surfaceMuted, padding: 14, borderRadius: radius.card },
   toggle: { flexDirection: 'row', justifyContent: 'space-around' },
-  input: { backgroundColor: 'white', borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 8, padding: 12 },
-  subheading: { fontSize: 18, fontWeight: '700' },
+  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, padding: 12 },
+  subheading: { fontSize: 18, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F2F4F7' },
-  chipActive: { backgroundColor: '#1D3557' },
-  chipText: { color: '#344054' },
-  chipTextActive: { color: 'white' },
-  empty: { color: '#667085' },
-  hint: { color: '#98A2B3', fontSize: 12 },
-  item: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#EAECF0', flexDirection: 'row', justifyContent: 'space-between' },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  chipActive: { backgroundColor: colors.primary },
+  chipText: { color: colors.textStrong },
+  chipTextActive: { color: colors.onPrimary },
+  empty: { color: colors.textMuted },
+  hint: { color: colors.textSubtle, fontSize: 12 },
+  item: { paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', justifyContent: 'space-between' },
   itemMain: { flex: 1, paddingRight: 12 },
   itemSide: { alignItems: 'flex-end', gap: 6 },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   category: { fontWeight: '600' },
-  date: { color: '#667085', marginTop: 3 },
-  delete: { color: '#BE3030', fontSize: 12 },
+  amount: { flexShrink: 1, fontWeight: '600', color: colors.text },
+  date: { color: colors.textMuted, marginTop: 3 },
+  delete: { color: colors.expense, fontSize: 12 },
 });

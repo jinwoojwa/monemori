@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BudgetCard } from '@/components/BudgetCard';
 import { DevSampleData } from '@/components/DevSampleData';
 import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
@@ -10,8 +11,9 @@ import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import { exportTransactionsCsv } from '@/lib/shareCsv';
 import { formatLocalDate } from '@/lib/validation';
-import { categoryBreakdown, monthlySummary, monthlyTotals } from '@/lib/repositories';
+import { categoryBreakdown, getMonthlyBudget, monthlySummary, monthlyTotals, setMonthlyBudget } from '@/lib/repositories';
 import type { CategoryTotal, MonthlySummary, MonthlyTotal, TransactionType } from '@/types/domain';
+import { colors, radius } from '@/constants/theme';
 
 const EMPTY_SUMMARY: MonthlySummary = { income: 0, expense: 0, subscriptionExpense: 0 };
 
@@ -22,9 +24,11 @@ export default function ReportsScreen() {
   const [breakdown, setBreakdown] = useState<CategoryTotal[]>([]);
   const [trend, setTrend] = useState<MonthlyTotal[]>([]);
   const [nextMonthSubscription, setNextMonthSubscription] = useState(0);
+  const [budget, setBudget] = useState<number | null>(null);
 
   const load = useCallback(() => {
     monthlySummary(month).then(setSummary);
+    getMonthlyBudget().then(setBudget);
     categoryBreakdown(month, breakdownType).then(setBreakdown);
     // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
     monthlyTotals(currentMonth()).then(setTrend);
@@ -90,6 +94,14 @@ export default function ReportsScreen() {
       <Metric title="총 수입" value={summary.income} />
       <Metric title="총 지출" value={summary.expense} />
       <Metric title="저축 · 잔액" value={savings} highlight={savings >= 0} />
+      <BudgetCard
+        budget={budget}
+        spent={summary.expense + summary.subscriptionExpense}
+        onSave={async (amount) => {
+          await setMonthlyBudget(amount);
+          setBudget(amount);
+        }}
+      />
       <View style={styles.note}>
         <Text style={styles.noteTitle}>구독 고정비</Text>
         <Money value={summary.subscriptionExpense} style={styles.number} />
@@ -164,27 +176,27 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 
 const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { fontSize: 32, paddingHorizontal: 8, color: '#1D3557' },
-  arrowDisabled: { color: '#D0D5DD' },
-  heading: { fontSize: 22, fontWeight: '700' },
-  todayButton: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F2F4F7' },
-  todayText: { color: '#1D3557', fontSize: 13 },
-  subheading: { fontSize: 18, fontWeight: '700' },
-  metric: { borderBottomWidth: 1, borderColor: '#EAECF0', paddingVertical: 18, flexDirection: 'row', justifyContent: 'space-between' },
-  number: { fontSize: 20, fontWeight: '700' },
-  negative: { color: '#BE3030' },
-  note: { padding: 16, borderRadius: 12, backgroundColor: '#F2F4F7', gap: 6 },
-  noteTitle: { fontWeight: '700' },
-  caption: { color: '#667085', fontSize: 13 },
+  arrow: { fontSize: 32, paddingHorizontal: 8, color: colors.primary },
+  arrowDisabled: { color: colors.borderStrong },
+  heading: { fontSize: 22, fontWeight: '600' },
+  todayButton: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  todayText: { color: colors.primary, fontSize: 13 },
+  subheading: { fontSize: 18, fontWeight: '600' },
+  metric: { borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 18, flexDirection: 'row', justifyContent: 'space-between' },
+  number: { fontSize: 20, fontWeight: '600' },
+  negative: { color: colors.expense },
+  note: { padding: 16, borderRadius: radius.card, backgroundColor: colors.surfaceMuted, gap: 6 },
+  noteTitle: { fontWeight: '600' },
+  caption: { color: colors.textMuted, fontSize: 13 },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F2F4F7' },
-  chipActive: { backgroundColor: '#1D3557' },
-  chipText: { color: '#344054' },
-  chipTextActive: { color: 'white' },
-  empty: { color: '#667085' },
-  row: { paddingVertical: 12, borderBottomWidth: 1, borderColor: '#EAECF0', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
+  chipActive: { backgroundColor: colors.primary },
+  chipText: { color: colors.textStrong },
+  chipTextActive: { color: colors.onPrimary },
+  empty: { color: colors.textMuted },
+  row: { paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   rowBar: { width: '100%' },
   rowMain: { flex: 1, paddingRight: 12 },
   category: { fontWeight: '600' },
-  rowAmount: { fontWeight: '700' },
+  rowAmount: { fontWeight: '600' },
 });
