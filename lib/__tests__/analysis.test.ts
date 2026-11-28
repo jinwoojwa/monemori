@@ -1,5 +1,5 @@
-import { summarizeExpenses } from '@/lib/analysis';
-import type { DayExpense } from '@/types/domain';
+import { distributePercents, summarizeExpenses, summarizeSatisfaction } from '@/lib/analysis';
+import type { DayExpense, SatisfactionRow } from '@/types/domain';
 
 const day = (d: number, total: number, count = 1): DayExpense => ({ day: d, total, count });
 
@@ -72,5 +72,99 @@ describe('summarizeExpenses', () => {
     const summary = summarizeExpenses([day(1, 10000)], [], '2026-11', new Date(2026, 10, 1));
 
     expect(summary).toMatchObject({ daysElapsed: 1, dailyAverage: 10000, projectedTotal: 300000 });
+  });
+});
+
+describe('distributePercents', () => {
+  it('합이 항상 100이 되도록 나눈다 (단순 반올림이면 99나 101이 되는 경우)', () => {
+    expect(distributePercents([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(distributePercents([1, 1, 1]).reduce((a, b) => a + b, 0)).toBe(100);
+    expect(distributePercents([2, 2, 2, 1, 1]).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it('정확히 나눠떨어지면 그대로다', () => {
+    expect(distributePercents([40, 35, 25])).toEqual([40, 35, 25]);
+    expect(distributePercents([1, 1])).toEqual([50, 50]);
+  });
+
+  it('하나가 전부이거나 합계가 0이면 100/0, 모두 0이다', () => {
+    expect(distributePercents([0, 5, 0])).toEqual([0, 100, 0]);
+    expect(distributePercents([0, 0, 0])).toEqual([0, 0, 0]);
+    expect(distributePercents([])).toEqual([]);
+  });
+
+  it('가장 큰 나머지를 가진 쪽이 1을 더 받는다', () => {
+    // 2/3, 1/3 → 66.6…, 33.3… → 67, 33
+    expect(distributePercents([2, 1])).toEqual([67, 33]);
+  });
+});
+
+describe('summarizeSatisfaction', () => {
+  const row = (satisfaction: SatisfactionRow['satisfaction'], category: string, total: number, count = 1): SatisfactionRow => ({ satisfaction, category, total, count });
+
+  it('평가한 지출과 평가하지 않은 지출을 나눠 합산한다', () => {
+    const summary = summarizeSatisfaction([row(1, '식비', 30000, 2), row(3, '쇼핑', 70000), row(null, '교통', 5000, 3)]);
+
+    expect(summary.rated).toEqual({ count: 3, total: 100000 });
+    expect(summary.unrated).toEqual({ count: 3, total: 5000 });
+  });
+
+  it('만족도별 금액 비율(평가한 지출 기준)은 합이 100이고 건수·금액도 함께 준다', () => {
+    const summary = summarizeSatisfaction([row(3, '쇼핑', 40000, 2), row(2, '식비', 35000), row(1, '식비', 25000, 3)]);
+
+    expect(summary.byLevel[3]).toEqual({ count: 2, total: 40000, percent: 40 });
+    expect(summary.byLevel[2]).toEqual({ count: 1, total: 35000, percent: 35 });
+    expect(summary.byLevel[1]).toEqual({ count: 3, total: 25000, percent: 25 });
+  });
+
+  it('같은 만족도의 여러 카테고리 행을 합친다', () => {
+    const summary = summarizeSatisfaction([row(1, '식비', 10000), row(1, '쇼핑', 20000), row(1, '교통', 5000)]);
+
+    expect(summary.byLevel[1]).toMatchObject({ count: 3, total: 35000, percent: 100 });
+    expect(summary.byLevel[2]).toMatchObject({ count: 0, total: 0, percent: 0 });
+  });
+
+  it('아쉬운 지출이 전체 지출(평가 전 포함)에서 차지하는 비율을 구한다', () => {
+    // 아쉬움 20,000 / (20,000 + 60,000 + 20,000) = 20%
+    const summary = summarizeSatisfaction([row(1, '식비', 20000), row(3, '쇼핑', 60000), row(null, '교통', 20000)]);
+
+    expect(summary.regretShare).toBe(20);
+  });
+
+  it('가장 아쉬운 카테고리는 아쉬운 지출 금액이 큰 카테고리다', () => {
+    const summary = summarizeSatisfaction([
+      row(1, '식비', 10000, 5),
+      row(1, '식비', 15000, 1), // 같은 카테고리의 다른 행은 합친다: 식비 25,000
+      row(1, '쇼핑', 24000),
+      row(3, '문화·여가', 900000), // 만족한 지출은 영향이 없다
+    ]);
+
+    expect(summary.topRegretCategory).toEqual({ category: '식비', total: 25000, count: 6 });
+  });
+
+  it('금액이 같으면 건수가 많은 카테고리, 그것도 같으면 이름순이다', () => {
+    expect(summarizeSatisfaction([row(1, '쇼핑', 10000, 1), row(1, '식비', 10000, 3)]).topRegretCategory?.category).toBe('식비');
+    expect(summarizeSatisfaction([row(1, '쇼핑', 10000, 2), row(1, '교통', 10000, 2)]).topRegretCategory?.category).toBe('교통');
+  });
+
+  it('아쉬운 지출이 없으면 topRegretCategory가 null이고 비율은 0이다', () => {
+    const summary = summarizeSatisfaction([row(3, '쇼핑', 50000), row(2, '식비', 10000)]);
+
+    expect(summary.topRegretCategory).toBeNull();
+    expect(summary.regretShare).toBe(0);
+  });
+
+  it('평가한 지출이 없으면 모두 0이다', () => {
+    const summary = summarizeSatisfaction([row(null, '식비', 10000, 2)]);
+
+    expect(summary.rated).toEqual({ count: 0, total: 0 });
+    expect(summary.byLevel[1].percent + summary.byLevel[2].percent + summary.byLevel[3].percent).toBe(0);
+    expect(summary.unrated).toEqual({ count: 2, total: 10000 });
+  });
+
+  it('행이 없으면 빈 요약이다', () => {
+    const summary = summarizeSatisfaction([]);
+
+    expect(summary).toMatchObject({ rated: { count: 0, total: 0 }, unrated: { count: 0, total: 0 }, regretShare: 0, topRegretCategory: null });
   });
 });

@@ -43,6 +43,14 @@ export type DayExpense = {
   count: number;
 };
 
+/** 한 달 지출을 만족도·카테고리별로 합친 한 줄. 평가하지 않은 지출은 satisfaction이 null. */
+export type SatisfactionRow = {
+  satisfaction: Satisfaction | null;
+  category: string;
+  total: number;
+  count: number;
+};
+
 export type MonthlyTotal = {
   month: string;
   income: number;

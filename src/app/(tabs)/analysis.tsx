@@ -3,26 +3,29 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Money, money } from '@/components/Money';
 import { MonthBar } from '@/components/MonthBar';
+import { SatisfactionCard } from '@/components/SatisfactionCard';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
-import { summarizeExpenses, type ExpenseSummary } from '@/lib/analysis';
+import { summarizeExpenses, summarizeSatisfaction, type ExpenseSummary, type SatisfactionSummary } from '@/lib/analysis';
 import { currentMonth, shiftMonth } from '@/lib/month';
-import { listTransactionMonths, monthlyExpenseDays, monthlySummary } from '@/lib/repositories';
+import { listTransactionMonths, monthlyExpenseDays, monthlySatisfactionRows, monthlySummary } from '@/lib/repositories';
 
 /**
- * 분석 탭: 소비 습관을 해석해 보여 주는 화면(리포트는 숫자 요약·기록). 지금은 이번 달 요약 카드만 있고,
- * 만족도·지출 흐름·카테고리 분석이 이어서 붙는다. 지출은 내역(기록) 기준이며 고정지출은 따로 한 줄로 보여 준다.
+ * 분석 탭: 소비 습관을 해석해 보여 주는 화면(리포트는 숫자 요약·기록). 지금은 이번 달 요약과 만족도 카드가 있고,
+ * 지출 흐름·카테고리·패턴 분석이 이어서 붙는다. 지출은 내역(기록) 기준이며 고정지출은 따로 한 줄로 보여 준다.
  */
 export default function AnalysisScreen() {
   const [month, setMonth] = useState(currentMonth);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
+  const [satisfaction, setSatisfaction] = useState<SatisfactionSummary | null>(null);
   const [fixedTotal, setFixedTotal] = useState(0);
   const [markedMonths, setMarkedMonths] = useState<string[]>([]);
 
   const load = useCallback(() => {
-    Promise.all([monthlyExpenseDays(month), monthlyExpenseDays(shiftMonth(month, -1)), monthlySummary(month)]).then(([current, previous, monthly]) => {
+    Promise.all([monthlyExpenseDays(month), monthlyExpenseDays(shiftMonth(month, -1)), monthlySummary(month), monthlySatisfactionRows(month)]).then(([current, previous, monthly, rows]) => {
       setSummary(summarizeExpenses(current, previous, month));
+      setSatisfaction(summarizeSatisfaction(rows));
       setFixedTotal(monthly.subscriptionExpense);
     });
     listTransactionMonths().then(setMarkedMonths);
@@ -33,6 +36,8 @@ export default function AnalysisScreen() {
     <Screen>
       <MonthBar month={month} onChange={setMonth} markedMonths={markedMonths} />
       {summary && <SummaryCard month={month} summary={summary} fixedTotal={fixedTotal} />}
+      {/* 이 달에 지출이 있을 때만 만족도 분석을 보여 준다. */}
+      {summary && summary.count > 0 && satisfaction && <SatisfactionCard summary={satisfaction} />}
     </Screen>
   );
 }
