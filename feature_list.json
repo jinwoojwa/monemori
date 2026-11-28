@@ -138,8 +138,8 @@
   {
     "id": "F016",
     "name": "분석 탭 차트",
-    "description": "내역을 차트로 분석하는 분석 탭 내용 구현. 리포트 탭과의 역할 구분을 먼저 정한다",
-    "status": "pending",
+    "description": "분석 탭 구성 확정(리포트=숫자 요약·기록, 분석=해석·인사이트). 위에서 아래로 ①이번 달 요약(+지난달 같은 날짜까지 비교) ②만족도 ③지출 누적 꺾은선(이번 달 vs 지난달) ④카테고리 도넛+TOP5 ⑤패턴(요일별·고정/변동·큰 지출). 지출은 내역(기록) 기준, 고정지출은 따로 한 줄. 5개 PR로 분할(F027 요약, F028 만족도, F029 흐름, F030 카테고리, F031 패턴)",
+    "status": "in_progress",
     "dependencies": [
       "F015"
     ]
@@ -235,6 +235,53 @@
     "status": "completed",
     "dependencies": [
       "F025"
+    ]
+  },
+  {
+    "id": "F027",
+    "name": "분석 ①: 월 선택과 이번 달 요약",
+    "description": "분석 탭에 월 선택 바와 이번 달 지출 요약 카드(합계·건수·하루 평균·월말 예상·지난달 같은 날짜까지 비교·고정지출 포함 금액). 집계 함수 summarizeExpenses, monthlyExpenseDays. 월 제목 표기를 `2026년 9월`로 통일(formatMonthLabel)",
+    "status": "completed",
+    "dependencies": [
+      "F015",
+      "F019"
+    ]
+  },
+  {
+    "id": "F028",
+    "name": "분석 ②: 만족도",
+    "description": "만족 비율 막대(만족/보통/아쉬움), 아쉬운 지출 합계와 비율, 가장 아쉬운 카테고리, 평가 안 한 지출 안내와 돌아보기 연결",
+    "status": "pending",
+    "dependencies": [
+      "F027",
+      "F021"
+    ]
+  },
+  {
+    "id": "F029",
+    "name": "분석 ③: 지출 흐름",
+    "description": "이번 달 vs 지난달 누적 꺾은선(1일·10일·20일·말일), react-native-svg",
+    "status": "pending",
+    "dependencies": [
+      "F027"
+    ]
+  },
+  {
+    "id": "F030",
+    "name": "분석 ④: 카테고리",
+    "description": "카테고리별 지출 도넛(모카 계열 명도 5단계 + 나머지 회색)과 TOP 5(비율·금액·아쉬움 비중)",
+    "status": "pending",
+    "dependencies": [
+      "F027"
+    ]
+  },
+  {
+    "id": "F031",
+    "name": "분석 ⑤: 패턴",
+    "description": "요일별 지출, 고정/변동 비중, 큰 지출 TOP 3, 무지출 일수 중 2~3개",
+    "status": "pending",
+    "dependencies": [
+      "F027"
     ]
   }
 ]

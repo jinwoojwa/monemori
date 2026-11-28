@@ -3,7 +3,7 @@ import { Alert, Keyboard, LayoutAnimation, StyleSheet } from 'react-native';
 import TransactionsScreen from '@/src/app/(tabs)/transactions';
 import { initializeDatabase } from '@/lib/database';
 import { colors, radius } from '@/constants/theme';
-import { currentMonth, shiftMonth, yearOf } from '@/lib/month';
+import { currentMonth, formatMonthLabel, shiftMonth, yearOf } from '@/lib/month';
 import { KEYBOARD_HIDE_MAX_DURATION } from '@/lib/useKeyboardHeight';
 import { daysAgoString, formatDateLabel, todayString } from '@/lib/date';
 import { addTransaction, listTransactions } from '@/lib/repositories';
@@ -666,7 +666,7 @@ describe('내역 화면', () => {
 
     expect(await screen.findByText(`${month}-03`)).toBeTruthy();
     expect(screen.queryByText(`${previous}-20`)).toBeNull();
-    expect(screen.getByText(`${month.replace('-', '년 ')}월`)).toBeTruthy();
+    expect(screen.getByText(formatMonthLabel(month))).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('이전 달'));
 
@@ -696,7 +696,7 @@ describe('내역 화면', () => {
 
     expect(await screen.findByText(`${previous}-20`)).toBeTruthy();
     expect(screen.queryByText(`${month}-03`)).toBeNull();
-    expect(screen.getByText(`${previous.replace('-', '년 ')}월`)).toBeTruthy();
+    expect(screen.getByText(formatMonthLabel(previous))).toBeTruthy();
     expect(screen.queryByTestId('month-picker')).toBeNull();
   });
 
@@ -714,7 +714,7 @@ describe('내역 화면', () => {
 
     await fireEvent.press(screen.getByLabelText('다음 달'));
 
-    expect(screen.getByText(`${month.replace('-', '년 ')}월`)).toBeTruthy();
+    expect(screen.getByText(formatMonthLabel(month))).toBeTruthy();
   });
 
   it('목록에서 수입 금액만 색을 입히고 지출은 본문색을 유지한다', async () => {

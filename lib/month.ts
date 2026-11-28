@@ -28,3 +28,9 @@ export function yearOf(month: string): number {
 export function toMonth(year: number, monthNumber: number): string {
   return `${String(year).padStart(4, '0')}-${String(monthNumber).padStart(2, '0')}`;
 }
+
+/** YYYY-MM을 "2026년 9월"로. 월은 0을 채우지 않는다(`2026-09` → `2026년 9월`). */
+export function formatMonthLabel(month: string): string {
+  const [year, mon] = month.split('-');
+  return `${Number(year)}년 ${Number(mon)}월`;
+}

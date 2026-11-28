@@ -10,7 +10,7 @@ import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
 import { Screen } from '@/components/Screen';
 import { barRatio } from '@/lib/chart';
-import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { currentMonth, formatMonthLabel, isFutureMonth, shiftMonth } from '@/lib/month';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import { exportTransactionsCsv } from '@/lib/shareCsv';
 import { formatLocalDate } from '@/lib/validation';
@@ -87,7 +87,7 @@ export default function ReportsScreen() {
           <Text style={styles.arrow}>‹</Text>
         </Pressable>
         <Pressable onPress={() => setPickerOpen(true)} style={styles.headingButton} accessibilityRole="button" accessibilityLabel="월 선택 열기">
-          <Text style={styles.heading}>{month.replace('-', '년 ')}월 리포트</Text>
+          <Text style={styles.heading}>{formatMonthLabel(month)} 리포트</Text>
         </Pressable>
         <Pressable onPress={() => setMonth(shiftMonth(month, 1))} disabled={!canGoNext} hitSlop={12} accessibilityLabel="다음 달">
           <Text style={[styles.arrow, !canGoNext && styles.arrowDisabled]}>›</Text>
@@ -154,7 +154,7 @@ export default function ReportsScreen() {
       <Text style={styles.subheading}>백업 · 복원 (CSV)</Text>
       <Text style={styles.caption}>내보내기</Text>
       <View style={styles.chips}>
-        <Chip label={`${month.replace('-', '년 ')}월 내역`} active={false} onPress={() => exportCsv('month')} />
+        <Chip label={`${formatMonthLabel(month)} 내역`} active={false} onPress={() => exportCsv('month')} />
         <Chip label="전체 내역" active={false} onPress={() => exportCsv('all')} />
       </View>
       <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 고정지출 목록은 포함하지 않습니다.</Text>

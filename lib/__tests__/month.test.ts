@@ -1,4 +1,4 @@
-import { currentMonth, isFutureMonth, shiftMonth, toMonth, yearOf } from '@/lib/month';
+import { currentMonth, formatMonthLabel, isFutureMonth, shiftMonth, toMonth, yearOf } from '@/lib/month';
 
 describe('shiftMonth', () => {
   it('월을 앞뒤로 이동한다', () => {
@@ -42,5 +42,13 @@ describe('yearOf / toMonth', () => {
     expect(toMonth(2026, 3)).toBe('2026-03');
     expect(toMonth(2026, 12)).toBe('2026-12');
     expect(toMonth(999, 1)).toBe('0999-01');
+  });
+});
+
+describe('formatMonthLabel', () => {
+  it('월은 0을 채우지 않고 "2026년 9월"로 표시한다', () => {
+    expect(formatMonthLabel('2026-09')).toBe('2026년 9월');
+    expect(formatMonthLabel('2026-11')).toBe('2026년 11월');
+    expect(formatMonthLabel('2027-01')).toBe('2027년 1월');
   });
 });

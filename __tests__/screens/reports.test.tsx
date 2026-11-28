@@ -3,7 +3,7 @@ import { Alert, StyleSheet } from 'react-native';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
 import { initializeDatabase } from '@/lib/database';
-import { currentMonth, shiftMonth, yearOf } from '@/lib/month';
+import { currentMonth, formatMonthLabel, shiftMonth, yearOf } from '@/lib/month';
 import { addSubscription, addTransaction, getMonthlyBudget, setMonthlyBudget } from '@/lib/repositories';
 import { clearAllTables } from '@/lib/testing/resetTables';
 
@@ -19,7 +19,7 @@ beforeAll(initializeDatabase);
 beforeEach(clearAllTables);
 
 const mockImport = pickAndImportTransactionsCsv as jest.MockedFunction<typeof pickAndImportTransactionsCsv>;
-const title = (month: string) => `${month.replace('-', '년 ')}월 리포트`;
+const title = (month: string) => `${formatMonthLabel(month)} 리포트`;
 
 describe('리포트 화면', () => {
   it('이번 달 요약과 카테고리 집계를 보여준다', async () => {

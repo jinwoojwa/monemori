@@ -7,7 +7,7 @@ import {
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { CategoryTotal, MonthlySummary, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, DayExpense, MonthlySummary, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -302,5 +302,16 @@ export async function setMonthlyBudget(amount: number) {
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
     MONTHLY_BUDGET_KEY,
     String(amount),
+  );
+}
+
+/** 해당 월 지출 내역의 일별 합계와 건수(일 오름차순). 지출이 없는 날은 포함하지 않는다. 고정지출은 포함하지 않는다. */
+export async function monthlyExpenseDays(month: string): Promise<DayExpense[]> {
+  const database = await getDatabase();
+  return database.getAllAsync<DayExpense>(
+    `SELECT CAST(substr(occurred_at, 9, 2) AS INTEGER) AS day, SUM(amount) AS total, COUNT(*) AS count
+     FROM transactions WHERE type = 'expense' AND substr(occurred_at, 1, 7) = ?
+     GROUP BY day ORDER BY day`,
+    month,
   );
 }

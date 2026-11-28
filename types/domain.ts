@@ -36,6 +36,13 @@ export type CategoryTotal = {
   count: number;
 };
 
+/** 한 달 중 하루의 지출 합계와 건수. 지출이 없는 날은 목록에 없다. */
+export type DayExpense = {
+  day: number;
+  total: number;
+  count: number;
+};
+
 export type MonthlyTotal = {
   month: string;
   income: number;

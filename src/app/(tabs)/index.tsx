@@ -7,7 +7,7 @@ import { Money, money } from '@/components/Money';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Screen } from '@/components/Screen';
 import { TypeDot } from '@/components/TypeDot';
-import { currentMonth } from '@/lib/month';
+import { currentMonth, formatMonthLabel } from '@/lib/month';
 import { listRecentTransactions, monthlySummary } from '@/lib/repositories';
 import type { MonthlySummary, Transaction, TransactionType } from '@/types/domain';
 
@@ -28,7 +28,7 @@ export default function HomeScreen() {
 
   return <Screen>
     <View style={styles.section}>
-    <Text style={styles.sectionTitle}>{month.replace('-', '년 ')}월 요약</Text>
+    <Text style={styles.sectionTitle}>{formatMonthLabel(month)} 요약</Text>
     <View style={styles.row}>
       <SummaryCard label="수입" type="income" value={summary.income} />
       <SummaryCard label="지출" type="expense" value={summary.expense} />
