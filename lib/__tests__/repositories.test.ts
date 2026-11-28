@@ -280,6 +280,20 @@ describe('구독 추가·수정·해지·삭제', () => {
     expect(await repositories.updateSubscription(9999, valid)).toBe(false);
   });
 
+  it('수정할 때 isActive를 주면 활성 상태도 함께 바뀐다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription(valid);
+    const [created] = await repositories.listSubscriptions();
+
+    await repositories.updateSubscription(created.id, { ...valid, amount: 18000, isActive: false });
+    expect((await repositories.listSubscriptions())[0]).toMatchObject({ amount: 18000, isActive: false });
+    expect((await repositories.monthlySummary('2099-12')).subscriptionExpense).toBe(0);
+
+    await repositories.updateSubscription(created.id, { ...valid, amount: 18000, isActive: true });
+    expect((await repositories.listSubscriptions())[0].isActive).toBe(true);
+    expect((await repositories.monthlySummary('2099-12')).subscriptionExpense).toBe(18000);
+  });
+
   it('잘못된 값으로 수정하면 예외를 던지고 기존 값을 유지한다', async () => {
     const { repositories } = await loadModulesWithFreshDatabase();
     await repositories.addSubscription(valid);

@@ -3,7 +3,7 @@ import type { TransactionType } from '@/types/domain';
 
 export type DefaultCategory = { name: string; icon: CategoryIconKey };
 
-/** 기본 지출 카테고리(12개 + 기타). 구독 탭의 기본 카테고리 '구독'을 포함한다. */
+/** 기본 지출 카테고리(13개 + 기타). 고정지출 탭의 기본 카테고리 '구독'과 보험료 등을 담는 '보험·금융'을 포함한다. */
 export const EXPENSE_CATEGORIES: readonly DefaultCategory[] = [
   { name: '식비', icon: 'expense_food' },
   { name: '카페·간식', icon: 'expense_cafe' },
@@ -13,6 +13,7 @@ export const EXPENSE_CATEGORIES: readonly DefaultCategory[] = [
   { name: '쇼핑', icon: 'expense_shopping' },
   { name: '생활용품', icon: 'expense_household' },
   { name: '건강·의료', icon: 'expense_health' },
+  { name: '보험·금융', icon: 'expense_insurance' },
   { name: '문화·여가', icon: 'expense_culture' },
   { name: '교육', icon: 'expense_education' },
   { name: '경조사·선물', icon: 'expense_gift' },
