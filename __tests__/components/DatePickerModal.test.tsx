@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { DatePickerModal } from '@/components/DatePickerModal';
 
 function setup(props: Partial<React.ComponentProps<typeof DatePickerModal>> = {}) {
@@ -104,5 +105,38 @@ describe('DatePickerModal', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  describe('달력 높이', () => {
+    const gridHeight = () => StyleSheet.flatten(screen.getByTestId('date-grid').props.style).minHeight;
+
+    it('줄 수가 다른 달(4줄·5줄·6줄)에서도 격자 높이가 같다', async () => {
+      // 2026-02는 4줄, 2026-06은 5줄, 2026-05는 6줄(5월 1일이 금요일, 31일까지).
+      const heights: number[] = [];
+      for (const selected of ['2026-02-10', '2026-03-10', '2026-05-10']) {
+        const { unmount } = await render(<DatePickerModal visible selected={selected} today="2026-06-15" onSelect={jest.fn()} onClose={jest.fn()} />);
+        heights.push(gridHeight());
+        await unmount();
+      }
+
+      expect(new Set(heights).size).toBe(1);
+      expect(heights[0]).toBe(6 * 44);
+    });
+
+    it('6줄인 달의 마지막 날짜까지 모두 보인다', async () => {
+      await setup({ selected: '2026-05-10' }).view;
+
+      expect(screen.getByLabelText('2026년 5월 31일')).toBeTruthy();
+    });
+
+    it('월을 넘겨도 높이 설정이 그대로다', async () => {
+      await setup({ selected: '2026-02-10' }).view;
+      const before = gridHeight();
+
+      await fireEvent.press(screen.getByLabelText('다음 달'));
+
+      expect(screen.getByText('2026년 3월')).toBeTruthy();
+      expect(gridHeight()).toBe(before);
+    });
   });
 });
