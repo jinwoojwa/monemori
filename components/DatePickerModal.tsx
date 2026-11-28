@@ -4,6 +4,9 @@ import { colors, radius } from '@/constants/theme';
 import { daysInMonth, firstWeekdayOf, toDateString, todayString, WEEKDAY_LABELS } from '@/lib/date';
 
 const MIN_YEAR = 2000;
+const CELL_HEIGHT = 44;
+// 달력은 한 달이 4~6줄이다(2월은 4줄, 31일인 달이 금·토에 시작하면 6줄). 월을 넘길 때 시트 높이가 변하지 않도록 가장 긴 6줄 높이로 고정한다.
+const GRID_ROWS = 6;
 
 /**
  * 날짜 선택 달력 시트. `‹ 2026년 11월 ›`로 월을 넘기고 일 격자에서 하루를 고른다.
@@ -74,7 +77,7 @@ function Calendar({ selected, today, onSelect, onClose }: { selected: string; to
           ))}
         </View>
 
-        <View style={styles.grid}>
+        <View style={styles.grid} testID="date-grid">
           {Array.from({ length: blanks }, (_, i) => (
             <View key={`blank-${i}`} style={styles.cell} />
           ))}
@@ -119,8 +122,8 @@ const styles = StyleSheet.create({
   arrowDisabled: { color: colors.borderStrong },
   weekRow: { flexDirection: 'row' },
   weekday: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 13, color: colors.textMuted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', minHeight: GRID_ROWS * CELL_HEIGHT },
+  cell: { width: `${100 / 7}%`, height: CELL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   daySelected: { backgroundColor: colors.primary },
   dayText: { fontSize: 16, color: colors.text },
