@@ -22,7 +22,8 @@ const toTransaction = (row: TransactionRow): Transaction => ({
 
 export type TransactionFilter = {
   type?: TransactionType;
-  category?: string;
+  /** 이 중 하나라도 일치하는 카테고리(여러 개 선택). 비어 있으면 거르지 않는다. */
+  categories?: string[];
   /** YYYY-MM */
   month?: string;
   limit?: number;
@@ -33,7 +34,10 @@ export async function listTransactions(filter: TransactionFilter = {}) {
   const conditions: string[] = [];
   const params: (string | number)[] = [];
   if (filter.type) { conditions.push('type = ?'); params.push(filter.type); }
-  if (filter.category) { conditions.push('category = ?'); params.push(filter.category); }
+  if (filter.categories?.length) {
+    conditions.push(`category IN (${filter.categories.map(() => '?').join(', ')})`);
+    params.push(...filter.categories);
+  }
   if (filter.month) { conditions.push('substr(occurred_at, 1, 7) = ?'); params.push(filter.month); }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const rows = await database.getAllAsync<TransactionRow>(
@@ -60,11 +64,15 @@ export function listRecentTransactions(limit = 20) {
   return listTransactions({ limit });
 }
 
-export async function listTransactionCategories() {
+/** 내역에 쓰인 카테고리 이름(중복 없이, 가나다순). type을 주면 해당 유형의 내역에 쓰인 것만. */
+export async function listTransactionCategories(type?: TransactionType) {
   const database = await getDatabase();
-  const rows = await database.getAllAsync<{ category: string }>(
-    'SELECT DISTINCT category FROM transactions ORDER BY category',
-  );
+  const rows = type
+    ? await database.getAllAsync<{ category: string }>(
+        'SELECT DISTINCT category FROM transactions WHERE type = ? ORDER BY category',
+        type,
+      )
+    : await database.getAllAsync<{ category: string }>('SELECT DISTINCT category FROM transactions ORDER BY category');
   return rows.map((row) => row.category);
 }
 
