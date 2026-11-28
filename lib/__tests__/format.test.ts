@@ -1,4 +1,4 @@
-import { formatAmountInput, formatMoney, formatMoneyCompact } from '@/lib/format';
+import { formatAmountInput, formatAxisAmount, formatMoney, formatMoneyCompact } from '@/lib/format';
 
 describe('formatMoney', () => {
   it('천 단위 쉼표와 원을 붙인다', () => {
@@ -63,5 +63,26 @@ describe('formatAmountInput', () => {
 
   it('15자리를 넘으면 잘라 안전한 정수 범위를 지킨다', () => {
     expect(formatAmountInput('1234567890123456789')).toBe('123,456,789,012,345');
+  });
+});
+
+describe('formatAxisAmount', () => {
+  it('1만 원 미만은 원 단위 그대로 보여준다', () => {
+    expect(formatAxisAmount(0)).toBe('0원');
+    expect(formatAxisAmount(5000)).toBe('5,000원');
+    expect(formatAxisAmount(9999)).toBe('9,999원');
+  });
+
+  it('1만 원 이상 1억 미만은 만 단위로 반올림한다', () => {
+    expect(formatAxisAmount(10000)).toBe('1만');
+    expect(formatAxisAmount(725150)).toBe('73만');
+    expect(formatAxisAmount(1234567)).toBe('123만');
+    expect(formatAxisAmount(12000000)).toBe('1,200만');
+  });
+
+  it('1억 이상은 억 단위로 소수 첫째 자리까지 버림한다', () => {
+    expect(formatAxisAmount(100000000)).toBe('1억');
+    expect(formatAxisAmount(123456789)).toBe('1.2억');
+    expect(formatAxisAmount(250000000)).toBe('2.5억');
   });
 });

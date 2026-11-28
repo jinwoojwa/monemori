@@ -1,4 +1,4 @@
-import { distributePercents, summarizeExpenses, summarizeSatisfaction } from '@/lib/analysis';
+import { buildDailyFlow, distributePercents, formatFlowTick, summarizeExpenses, summarizeSatisfaction } from '@/lib/analysis';
 import type { DayExpense, SatisfactionRow } from '@/types/domain';
 
 const day = (d: number, total: number, count = 1): DayExpense => ({ day: d, total, count });
@@ -166,5 +166,83 @@ describe('summarizeSatisfaction', () => {
     const summary = summarizeSatisfaction([]);
 
     expect(summary).toMatchObject({ rated: { count: 0, total: 0 }, unrated: { count: 0, total: 0 }, regretShare: 0, topRegretCategory: null });
+  });
+});
+
+describe('buildDailyFlow', () => {
+  // 오늘은 2026-11-20 (11월은 30일)
+  const today = new Date(2026, 10, 20);
+
+  it('날짜마다 그날의 지출 금액을 만든다 (누적이 아니라 오르내린다)', () => {
+    const flow = buildDailyFlow([day(2, 1000), day(5, 2000), day(6, 500), day(20, 3000)], '2026-11', today);
+
+    expect(flow.points).toHaveLength(20);
+    expect(flow.points[0]).toEqual({ day: 1, value: 0 });
+    expect(flow.points[1]).toEqual({ day: 2, value: 1000 });
+    expect(flow.points[4]).toEqual({ day: 5, value: 2000 });
+    // 5일(2,000)보다 6일(500)이 작아서 선이 내려간다.
+    expect(flow.points[5]).toEqual({ day: 6, value: 500 });
+    // 지출이 없는 날은 0이다.
+    expect(flow.points[10]).toEqual({ day: 11, value: 0 });
+    expect(flow.points.at(-1)).toEqual({ day: 20, value: 3000 });
+    expect(flow.total).toBe(6500);
+  });
+
+  it('이번 달은 오늘까지만 만들고 오늘 이후의 지출 데이터는 무시한다', () => {
+    const flow = buildDailyFlow([day(5, 1000), day(25, 9999)], '2026-11', today);
+
+    expect(flow.points.at(-1)?.day).toBe(20);
+    expect(flow.total).toBe(1000);
+    expect(flow.peak).toEqual({ day: 5, value: 1000 });
+  });
+
+  it('하루 평균은 경과 일수 기준이며 요약 카드와 같은 값이다', () => {
+    const days = [day(1, 100000, 2), day(10, 200000), day(20, 100000, 3)];
+    const flow = buildDailyFlow(days, '2026-11', today);
+
+    // 400,000 / 20일
+    expect(flow.average).toBe(20000);
+    expect(flow.average).toBe(summarizeExpenses(days, [], '2026-11', today).dailyAverage);
+  });
+
+  it('가장 많이 쓴 날(peak)을 찾고, 같은 금액이면 앞선 날을 고른다', () => {
+    expect(buildDailyFlow([day(3, 5000), day(12, 90000), day(15, 20000)], '2026-11', today).peak).toEqual({ day: 12, value: 90000 });
+    expect(buildDailyFlow([day(3, 7000), day(9, 7000)], '2026-11', today).peak).toEqual({ day: 3, value: 7000 });
+  });
+
+  it('y축 최대값은 하루 지출의 최댓값이고 지출이 없으면 최소 1이다', () => {
+    expect(buildDailyFlow([day(3, 5000), day(12, 90000)], '2026-11', today).max).toBe(90000);
+    expect(buildDailyFlow([], '2026-11', today).max).toBe(1);
+  });
+
+  it('x축은 그 달의 일수까지이고 눈금은 1·10·20·마지막 날이다', () => {
+    expect(buildDailyFlow([], '2026-11', today)).toMatchObject({ domainEnd: 30, ticks: [1, 10, 20, 30] });
+    expect(buildDailyFlow([], '2026-10', today)).toMatchObject({ domainEnd: 31, ticks: [1, 10, 20, 31] });
+    expect(buildDailyFlow([], '2026-02', today)).toMatchObject({ domainEnd: 28, ticks: [1, 10, 20, 28] });
+    expect(buildDailyFlow([], '2024-02', today)).toMatchObject({ domainEnd: 29, ticks: [1, 10, 20, 29] });
+  });
+
+  it('지난 달은 그 달 전체를, 미래 달은 빈 목록을 만든다', () => {
+    const past = buildDailyFlow([day(1, 100), day(31, 200)], '2026-10', today);
+    expect(past.points).toHaveLength(31);
+    expect(past.total).toBe(300);
+    expect(past.average).toBe(10); // 300 / 31일 = 9.67 → 10
+
+    const future = buildDailyFlow([], '2026-12', today);
+    expect(future.points).toEqual([]);
+    expect(future).toMatchObject({ total: 0, average: 0, peak: null });
+  });
+
+  it('지출이 없는 이번 달은 평균 0, peak 없음이다', () => {
+    expect(buildDailyFlow([], '2026-11', today)).toMatchObject({ total: 0, average: 0, peak: null });
+  });
+});
+
+describe('formatFlowTick', () => {
+  it('월/일을 0을 채우지 않고 "11/1"처럼 만든다', () => {
+    expect(formatFlowTick('2026-11', 1)).toBe('11/1');
+    expect(formatFlowTick('2026-11', 10)).toBe('11/10');
+    expect(formatFlowTick('2026-09', 20)).toBe('9/20');
+    expect(formatFlowTick('2027-01', 31)).toBe('1/31');
   });
 });

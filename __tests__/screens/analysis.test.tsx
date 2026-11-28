@@ -285,4 +285,100 @@ describe('분석 화면', () => {
       expect(within(card.getByTestId('satisfaction-legend-3')).getByText('0%')).toBeTruthy();
     });
   });
+
+  describe('지출 흐름 차트', () => {
+    const flowCard = async () => within(await screen.findByTestId('analysis-flow'));
+    const hidden = { includeHiddenElements: true };
+
+    it('날짜별 지출을 잇는 일별 꺾은선을 보여준다 (누적 아님)', async () => {
+      await expense(100000, '2026-11-02');
+      await expense(50000, '2026-11-15');
+      await render(<AnalysisScreen />);
+
+      const card = await flowCard();
+      expect(await card.findByText('지출 흐름')).toBeTruthy();
+      expect(card.getByText('일별')).toBeTruthy();
+      expect(card.queryByText('누적')).toBeNull();
+      expect(card.getByTestId('flow-line', hidden)).toBeTruthy();
+      // 지출한 날(2일·15일)에만 점이 있다.
+      expect(card.getByTestId('flow-dot-2', hidden)).toBeTruthy();
+      expect(card.getByTestId('flow-dot-15', hidden)).toBeTruthy();
+      expect(card.queryByTestId('flow-dot-3', hidden)).toBeNull();
+    });
+
+    it('지난달 선과 지난달 범례는 없다', async () => {
+      await expense(100000, '2026-11-02');
+      await expense(70000, '2026-10-10');
+      await render(<AnalysisScreen />);
+
+      const card = await flowCard();
+      expect(card.queryByTestId('flow-previous-line', hidden)).toBeNull();
+      expect(card.queryByText('지난달')).toBeNull();
+    });
+
+    it('x축에는 월/일 형식(11/1, 11/10, 11/20, 11/30)이 보인다', async () => {
+      await expense(100000, '2026-11-02');
+      await render(<AnalysisScreen />);
+
+      const card = await flowCard();
+      for (const label of ['11/1', '11/10', '11/20', '11/30']) expect(await card.findByText(label)).toBeTruthy();
+      expect(card.queryByText('1일')).toBeNull();
+    });
+
+    it('하루 평균 점선과 범례를 보여주고 평균은 요약 카드와 같다', async () => {
+      await expense(100000, '2026-11-02');
+      await expense(100000, '2026-11-10');
+      await expense(200000, '2026-11-20');
+      await render(<AnalysisScreen />);
+
+      const card = await flowCard();
+      expect(card.getByTestId('flow-average-line', hidden)).toBeTruthy();
+      expect(card.getByTestId('flow-legend-average-swatch', hidden)).toBeTruthy();
+      // 선이 바닥에 붙어 안 보여도 찾을 수 있게 선 위에 라벨을 둔다
+      expect(card.getByText('평균 2만')).toBeTruthy();
+      // 400,000 / 20일 = 20,000원 (요약 카드의 하루 평균과 같다)
+      expect(await within(card.getByTestId('flow-legend-average')).findByText('20,000원')).toBeTruthy();
+      expect(within(screen.getByTestId('analysis-summary')).getByText('20,000원')).toBeTruthy();
+    });
+
+    it('가장 많이 쓴 날을 라벨로 강조한다', async () => {
+      await expense(100000, '2026-11-02');
+      await expense(250000, '2026-11-15');
+      await render(<AnalysisScreen />);
+
+      expect(await (await flowCard()).findByText('15일 · 25만')).toBeTruthy();
+    });
+
+    it('y축 최대값(하루 지출의 최댓값)을 짧게 표기한다', async () => {
+      await expense(250000, '2026-11-15');
+      await render(<AnalysisScreen />);
+
+      // 최대값 눈금과 최고 지출일 라벨 둘 다 25만을 보여준다(눈금은 "25만", 라벨은 "15일 · 25만").
+      const maxLabel = await (await flowCard()).findByTestId('flow-max-label');
+      expect(maxLabel.props.children).toBe('25만');
+      expect(screen.getByTestId('flow-peak-label').props.children.join('')).toBe('15일 · 25만');
+    });
+
+    it('이 달에 지출이 없으면 차트를 보여주지 않는다', async () => {
+      await expense(70000, '2026-10-10');
+      await render(<AnalysisScreen />);
+
+      await screen.findByTestId('analysis-summary');
+      expect(screen.queryByTestId('analysis-flow')).toBeNull();
+    });
+
+    it('월을 바꾸면 그 달 기준의 일별 흐름과 x축으로 바뀐다', async () => {
+      await expense(100000, '2026-11-02');
+      await expense(310000, '2026-10-05');
+      await render(<AnalysisScreen />);
+      await screen.findByText('지출 흐름');
+
+      await fireEvent.press(screen.getByLabelText('이전 달'));
+
+      const card = await flowCard();
+      expect(await card.findByText('10/31')).toBeTruthy();
+      expect(card.getByTestId('flow-dot-5', hidden)).toBeTruthy();
+      expect(card.getByText('5일 · 31만')).toBeTruthy();
+    });
+  });
 });
