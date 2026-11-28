@@ -134,7 +134,7 @@ export function parseTransactionsCsv(text: string): CsvImportResult {
     let satisfaction: Satisfaction | undefined;
     if (satisfactionText.trim() !== '') {
       satisfaction = satisfactionFromLabel(satisfactionText);
-      if (!satisfaction) return report(`${line}행: 만족도는 "아쉬워요", "보통이에요", "만족해요" 중 하나이거나 비워 두어야 합니다.`);
+      if (!satisfaction) return report(`${line}행: 만족도는 "아쉬워요", "보통이에요", "만족해요", "어쩔 수 없어요" 중 하나이거나 비워 두어야 합니다.`);
     }
     const input: TransactionInput = {
       amount,

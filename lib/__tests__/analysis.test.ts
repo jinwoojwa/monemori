@@ -124,13 +124,6 @@ describe('summarizeSatisfaction', () => {
     expect(summary.byLevel[2]).toMatchObject({ count: 0, total: 0, percent: 0 });
   });
 
-  it('아쉬운 지출이 전체 지출(평가 전 포함)에서 차지하는 비율을 구한다', () => {
-    // 아쉬움 20,000 / (20,000 + 60,000 + 20,000) = 20%
-    const summary = summarizeSatisfaction([row(1, '식비', 20000), row(3, '쇼핑', 60000), row(null, '교통', 20000)]);
-
-    expect(summary.regretShare).toBe(20);
-  });
-
   it('가장 아쉬운 카테고리는 아쉬운 지출 금액이 큰 카테고리다', () => {
     const summary = summarizeSatisfaction([
       row(1, '식비', 10000, 5),
@@ -147,11 +140,26 @@ describe('summarizeSatisfaction', () => {
     expect(summarizeSatisfaction([row(1, '쇼핑', 10000, 2), row(1, '교통', 10000, 2)]).topRegretCategory?.category).toBe('교통');
   });
 
-  it('아쉬운 지출이 없으면 topRegretCategory가 null이고 비율은 0이다', () => {
+  it('아쉬운 지출이 없으면 topRegretCategory가 null이다', () => {
     const summary = summarizeSatisfaction([row(3, '쇼핑', 50000), row(2, '식비', 10000)]);
 
     expect(summary.topRegretCategory).toBeNull();
-    expect(summary.regretShare).toBe(0);
+  });
+
+  it('어쩔 수 없어요는 만족도 비율과 평가한 지출에서 빼고 따로 합산한다', () => {
+    const summary = summarizeSatisfaction([row(4, '교통', 30000, 20), row(1, '식비', 10000), row(3, '쇼핑', 30000)]);
+
+    expect(summary.unavoidable).toEqual({ count: 20, total: 30000 });
+    expect(summary.rated).toEqual({ count: 2, total: 40000 });
+    expect(summary.byLevel[1].percent).toBe(25);
+    expect(summary.byLevel[3].percent).toBe(75);
+    expect(summary.unrated).toEqual({ count: 0, total: 0 });
+  });
+
+  it('가장 아쉬운 카테고리에 어쩔 수 없는 지출은 들어가지 않는다', () => {
+    const summary = summarizeSatisfaction([row(4, '교통', 900000), row(1, '식비', 1000)]);
+
+    expect(summary.topRegretCategory?.category).toBe('식비');
   });
 
   it('평가한 지출이 없으면 모두 0이다', () => {
@@ -165,7 +173,7 @@ describe('summarizeSatisfaction', () => {
   it('행이 없으면 빈 요약이다', () => {
     const summary = summarizeSatisfaction([]);
 
-    expect(summary).toMatchObject({ rated: { count: 0, total: 0 }, unrated: { count: 0, total: 0 }, regretShare: 0, topRegretCategory: null });
+    expect(summary).toMatchObject({ rated: { count: 0, total: 0 }, unavoidable: { count: 0, total: 0 }, unrated: { count: 0, total: 0 }, topRegretCategory: null });
   });
 });
 
@@ -261,11 +269,11 @@ describe('summarizeCategories', () => {
     ]);
   });
 
-  it('카테고리 지출 중 아쉬운 지출의 비중을 반올림해서 구한다', () => {
+  it('카테고리의 아쉬운 지출 금액을 구한다', () => {
     const summary = summarizeCategories([row('쇼핑', 20000, 1), row('쇼핑', 60000, 3), row('쇼핑', 20000), row('식비', 5000, 3)]);
 
-    expect(summary.slices[0]).toMatchObject({ name: '쇼핑', regretTotal: 20000, regretPercent: 20 });
-    expect(summary.slices[1]).toMatchObject({ name: '식비', regretTotal: 0, regretPercent: 0 });
+    expect(summary.slices[0]).toMatchObject({ name: '쇼핑', regretTotal: 20000 });
+    expect(summary.slices[1]).toMatchObject({ name: '식비', regretTotal: 0 });
   });
 
   it('상위 5개만 따로 보이고 나머지는 "그 외"로 묶는다', () => {
@@ -276,7 +284,7 @@ describe('summarizeCategories', () => {
     expect(summary.categoryCount).toBe(8);
     expect(summary.slices.map((s) => s.name)).toEqual(['가', '나', '다', '라', '마', '그 외']);
     // 바 3,000 + 사 2,000 + 아 1,000, 이 중 아(1,000)가 아쉬운 지출
-    expect(summary.slices[5]).toMatchObject({ isOther: true, categoryCount: 3, total: 6000, count: 3, regretTotal: 1000, regretPercent: 17 });
+    expect(summary.slices[5]).toMatchObject({ isOther: true, categoryCount: 3, total: 6000, count: 3, regretTotal: 1000 });
     expect(summary.slices.reduce((n, s) => n + s.percent, 0)).toBe(100);
   });
 

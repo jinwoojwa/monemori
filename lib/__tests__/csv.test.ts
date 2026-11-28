@@ -147,6 +147,13 @@ describe('parseTransactionsCsv', () => {
     expect(rows.map((r) => r.satisfaction)).toEqual([1, 2, 3, undefined, undefined]);
   });
 
+  it('어쩔 수 없어요 만족도를 읽는다', () => {
+    const { rows, errors } = parseTransactionsCsv([headerWithSatisfaction, '2026-11-01,지출,교통,1450,지하철,어쩔 수 없어요'].join('\n'));
+
+    expect(errors).toEqual([]);
+    expect(rows[0].satisfaction).toBe(4);
+  });
+
   it('알 수 없는 만족도 이름과 수입의 만족도는 행 번호와 함께 거부한다', () => {
     const { rows, errors } = parseTransactionsCsv(
       [headerWithSatisfaction, '2026-11-01,지출,식비,5000,,최고예요', '2026-11-02,수입,급여,5000,,만족해요'].join('\n'),

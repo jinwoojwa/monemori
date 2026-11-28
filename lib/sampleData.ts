@@ -44,7 +44,7 @@ const PAST_MONTH: SampleTransaction[] = [
   { day: 12, type: 'expense', category: '카페·간식', amount: 5_200, label: '라떼', satisfaction: 2 },
   { day: 14, type: 'expense', category: '쇼핑', amount: 150_000, label: '쇼핑', satisfaction: 1 },
   { day: 16, type: 'expense', category: '쇼핑', amount: 40_000, label: '이어폰', satisfaction: 3 },
-  { day: 18, type: 'expense', category: '교통', amount: 1_450, label: '지하철', satisfaction: 2 },
+  { day: 18, type: 'expense', category: '교통', amount: 1_450, label: '지하철', satisfaction: 4 },
   { day: 20, type: 'expense', category: '문화·여가', amount: 22_000, label: '영화', satisfaction: 3 },
   { day: 22, type: 'expense', category: '생활용품', amount: 30_000, label: '생필품', satisfaction: 2 },
   { day: 25, type: 'expense', category: '경조사·선물', amount: 50_000, label: '선물' },
