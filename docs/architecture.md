@@ -9,7 +9,7 @@
 | `constants/`      | 디자인 토큰(`theme.ts`), 기본 카테고리(`categories.ts`), 카테고리·탭 아이콘 SVG 묶음(`categoryIconXml.ts`, `navIconXml.ts`, 자동 생성) |
 | `assets/category-icons/`, `assets/nav-icons/` | 카테고리·하단 탭 아이콘 SVG 원본. 바꾸면 `npm run build:icons`로 `constants/*IconXml.ts`를 다시 생성한다 (탭 아이콘은 선 색을 `currentColor`로 바꿔 활성·비활성 색을 입힌다) |
 | `components/`     | 재사용 UI 컴포넌트 (`Screen`, `Money`, 입력 모달 공용 부품 `FormParts`, `Fab` 등)                                            |
-| `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리), `date.ts`(날짜·달력 계산), `month.ts`(월 계산) |
+| `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리), `date.ts`(날짜·달력 계산), `month.ts`(월 계산), `analysis.ts`(분석 탭 집계) |
 | `types/`          | 도메인 타입 (`domain.ts`)                                                            |
 | `docs/`           | 프로젝트 규칙·설계 문서                                                              |
 

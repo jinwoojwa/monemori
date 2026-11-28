@@ -11,7 +11,7 @@ import { Screen } from '@/components/Screen';
 import { confirmDeleteTransaction, TransactionFormModal } from '@/components/TransactionFormModal';
 import { orderCategories } from '@/constants/categories';
 import { colors, radius } from '@/constants/theme';
-import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
+import { currentMonth, formatMonthLabel, isFutureMonth, shiftMonth } from '@/lib/month';
 import { listTransactionCategories, listTransactionMonths, listTransactions } from '@/lib/repositories';
 import type { Transaction, TransactionType } from '@/types/domain';
 
@@ -82,7 +82,7 @@ export default function TransactionsScreen() {
             <Text style={styles.arrow}>‹</Text>
           </Pressable>
           <Pressable onPress={() => setPickerOpen(true)} style={styles.monthTitleButton} accessibilityRole="button" accessibilityLabel="월 선택 열기">
-            <Text style={styles.monthTitle}>{month.replace('-', '년 ')}월</Text>
+            <Text style={styles.monthTitle}>{formatMonthLabel(month)}</Text>
           </Pressable>
           <Pressable onPress={() => setMonth(shiftMonth(month, 1))} disabled={!canGoNext} hitSlop={12} accessibilityLabel="다음 달">
             <Text style={[styles.arrow, !canGoNext && styles.arrowDisabled]}>›</Text>

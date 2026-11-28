@@ -1,22 +1,108 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '@/components/Text';
+import { Money, money } from '@/components/Money';
+import { MonthBar } from '@/components/MonthBar';
 import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
+import { summarizeExpenses, type ExpenseSummary } from '@/lib/analysis';
+import { currentMonth, shiftMonth } from '@/lib/month';
+import { listTransactionMonths, monthlyExpenseDays, monthlySummary } from '@/lib/repositories';
 
-/** 분석 탭: 내역을 차트로 분석해 주는 화면. 아직 내용이 없는 자리표시자다. */
+/**
+ * 분석 탭: 소비 습관을 해석해 보여 주는 화면(리포트는 숫자 요약·기록). 지금은 이번 달 요약 카드만 있고,
+ * 만족도·지출 흐름·카테고리 분석이 이어서 붙는다. 지출은 내역(기록) 기준이며 고정지출은 따로 한 줄로 보여 준다.
+ */
 export default function AnalysisScreen() {
+  const [month, setMonth] = useState(currentMonth);
+  const [summary, setSummary] = useState<ExpenseSummary | null>(null);
+  const [fixedTotal, setFixedTotal] = useState(0);
+  const [markedMonths, setMarkedMonths] = useState<string[]>([]);
+
+  const load = useCallback(() => {
+    Promise.all([monthlyExpenseDays(month), monthlyExpenseDays(shiftMonth(month, -1)), monthlySummary(month)]).then(([current, previous, monthly]) => {
+      setSummary(summarizeExpenses(current, previous, month));
+      setFixedTotal(monthly.subscriptionExpense);
+    });
+    listTransactionMonths().then(setMarkedMonths);
+  }, [month]);
+  useFocusEffect(load);
+
   return (
     <Screen>
-      <View style={styles.empty}>
-        <Text style={styles.title}>분석</Text>
-        <Text style={styles.caption}>내역을 차트로 분석해 드릴 예정이에요.</Text>
-      </View>
+      <MonthBar month={month} onChange={setMonth} markedMonths={markedMonths} />
+      {summary && <SummaryCard month={month} summary={summary} fixedTotal={fixedTotal} />}
     </Screen>
   );
 }
 
+type Comparison = { label: string; value?: string; color: string };
+
+/**
+ * 지난달과의 비교를 한 줄로 만든다. 진행 중인 달은 지난달 같은 날짜까지(이맘때)와 비교한다.
+ * 증감이 있으면 `지난달 이맘때 대비` + `▲ 8% (+54,000원)`(늘면 테라코타, 줄면 세이지), 같거나 비교할 수 없으면 한 문장이다.
+ */
+function comparison(summary: ExpenseSummary): Comparison | null {
+  if (summary.daysElapsed === 0) return null;
+  const { total, previous, isCurrentMonth } = summary;
+  if (previous.total === 0) return { label: total === 0 ? '지난달에도 지출 기록이 없어요' : '지난달 지출 기록이 없어 비교할 수 없어요', color: colors.textMuted };
+  if (previous.delta === 0) return { label: '지난달과 같아요', color: colors.textMuted };
+  if (previous.percent === 0) return { label: '지난달과 거의 비슷해요', color: colors.textMuted };
+  const label = isCurrentMonth ? '지난달 이맘때 대비' : '지난달 대비';
+  const amount = money(Math.abs(previous.delta));
+  return previous.delta > 0
+    ? { label, value: `▲ ${previous.percent}% (+${amount})`, color: colors.expense }
+    : { label, value: `▼ ${Math.abs(previous.percent ?? 0)}% (-${amount})`, color: colors.incomeText };
+}
+
+function SummaryCard({ month, summary, fixedTotal }: { month: string; summary: ExpenseSummary; fixedTotal: number }) {
+  const compare = comparison(summary);
+  const title = summary.isCurrentMonth ? '이번 달 지출' : `${Number(month.slice(5))}월 지출`;
+  return (
+    <View style={styles.card} testID="analysis-summary">
+      <Text style={styles.cardLabel}>{title}</Text>
+      <Money value={summary.total} fit style={styles.total} />
+      {summary.count === 0 ? (
+        <Text style={styles.empty}>이 달에는 지출 내역이 없어요.</Text>
+      ) : (
+        <>
+          {compare && (
+            <Text style={styles.compare} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={{ color: compare.value ? colors.textMuted : compare.color }}>{compare.label}</Text>
+              {compare.value && <Text style={{ color: compare.color }}> {compare.value}</Text>}
+            </Text>
+          )}
+          <View style={styles.stats}>
+            <Stat label="지출 건수" value={`${summary.count}건`} />
+            <Stat label="하루 평균" value={money(summary.dailyAverage)} />
+            {summary.projectedTotal !== null && <Stat label="월말 예상" value={money(summary.projectedTotal)} />}
+          </View>
+        </>
+      )}
+      {fixedTotal > 0 && <Text style={styles.fixed}>고정지출 포함 시 {money(summary.total + fixedTotal)}</Text>}
+    </View>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  empty: { padding: 20, borderRadius: radius.card, backgroundColor: colors.surfaceMuted, gap: 6 },
-  title: { fontSize: 18, fontWeight: '600', color: colors.text },
-  caption: { color: colors.textMuted, fontSize: 14 },
+  card: { padding: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, gap: 8 },
+  cardLabel: { fontSize: 14, color: colors.textMuted },
+  total: { fontSize: 28, fontWeight: '600', color: colors.text },
+  compare: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  empty: { fontSize: 14, color: colors.textMuted },
+  stats: { flexDirection: 'row', gap: 12, marginTop: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  stat: { flex: 1, gap: 4 },
+  statLabel: { fontSize: 13, color: colors.textMuted },
+  statValue: { fontSize: 16, fontWeight: '600', color: colors.text },
+  fixed: { fontSize: 13, color: colors.textSubtle, marginTop: 4 },
 });

@@ -533,6 +533,36 @@ describe('listTransactionMonths', () => {
   });
 });
 
+describe('monthlyExpenseDays', () => {
+  it('해당 월 지출의 일별 합계와 건수를 일 오름차순으로 돌려주고 수입·다른 달은 제외한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const add = repositories.addTransaction;
+    await add({ amount: 1000, type: 'expense', category: '식비', occurredAt: '2026-11-03' });
+    await add({ amount: 2500, type: 'expense', category: '교통', occurredAt: '2026-11-03' });
+    await add({ amount: 9000, type: 'expense', category: '쇼핑', occurredAt: '2026-11-15' });
+    await add({ amount: 3000000, type: 'income', category: '급여', occurredAt: '2026-11-01' });
+    await add({ amount: 777, type: 'expense', category: '식비', occurredAt: '2026-10-31' });
+
+    expect(await repositories.monthlyExpenseDays('2026-11')).toEqual([
+      { day: 3, total: 3500, count: 2 },
+      { day: 15, total: 9000, count: 1 },
+    ]);
+  });
+
+  it('지출이 없는 달은 빈 배열이다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    expect(await repositories.monthlyExpenseDays('2026-11')).toEqual([]);
+  });
+
+  it('고정지출은 포함하지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5 });
+
+    expect(await repositories.monthlyExpenseDays('2099-12')).toEqual([]);
+  });
+});
+
 describe('월 예산', () => {
   it('설정 전에는 null이고, 저장하면 조회되며, 다시 저장하면 덮어쓴다', async () => {
     const { repositories } = await loadModulesWithFreshDatabase();
