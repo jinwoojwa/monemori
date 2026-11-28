@@ -1,4 +1,4 @@
-import { formatMoney, formatMoneyCompact } from '@/lib/format';
+import { formatAmountInput, formatMoney, formatMoneyCompact } from '@/lib/format';
 
 describe('formatMoney', () => {
   it('천 단위 쉼표와 원을 붙인다', () => {
@@ -29,5 +29,39 @@ describe('formatMoneyCompact', () => {
   it('1조 이상은 조 단위로 줄인다', () => {
     expect(formatMoneyCompact(1000000000000)).toBe('1조원');
     expect(formatMoneyCompact(2560000000000)).toBe('2.5조원');
+  });
+});
+
+describe('formatAmountInput', () => {
+  it('천 단위마다 쉼표를 넣는다', () => {
+    expect(formatAmountInput('5')).toBe('5');
+    expect(formatAmountInput('500')).toBe('500');
+    expect(formatAmountInput('5000')).toBe('5,000');
+    expect(formatAmountInput('50000')).toBe('50,000');
+    expect(formatAmountInput('1234567')).toBe('1,234,567');
+  });
+
+  it('이미 쉼표가 있어도 다시 맞춘다 (지우거나 중간에 입력한 경우)', () => {
+    expect(formatAmountInput('50,000')).toBe('50,000');
+    expect(formatAmountInput('5,0000')).toBe('50,000');
+    expect(formatAmountInput('50,00')).toBe('5,000');
+  });
+
+  it('숫자가 아닌 글자와 소수점은 지운다', () => {
+    expect(formatAmountInput('12abc')).toBe('12');
+    expect(formatAmountInput('1.5')).toBe('15');
+    expect(formatAmountInput('-300')).toBe('300');
+    expect(formatAmountInput('abc')).toBe('');
+    expect(formatAmountInput('')).toBe('');
+  });
+
+  it('맨 앞의 0은 없애되 0 하나는 남긴다', () => {
+    expect(formatAmountInput('007')).toBe('7');
+    expect(formatAmountInput('0')).toBe('0');
+    expect(formatAmountInput('000')).toBe('0');
+  });
+
+  it('15자리를 넘으면 잘라 안전한 정수 범위를 지킨다', () => {
+    expect(formatAmountInput('1234567890123456789')).toBe('123,456,789,012,345');
   });
 });

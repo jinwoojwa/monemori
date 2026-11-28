@@ -34,7 +34,7 @@ export function isValidMonth(text: string): boolean {
 export function validateTransactionInput(input: TransactionInput): string | null {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) return '금액은 1원 이상의 정수여야 합니다.';
   if (input.type !== 'income' && input.type !== 'expense') return '수입 또는 지출을 선택해 주세요.';
-  if (!input.category.trim()) return '카테고리를 입력해 주세요.';
+  if (!input.category.trim()) return '카테고리가 필요합니다.';
   if (!isValidDate(input.occurredAt)) return '날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.';
   return null;
 }
