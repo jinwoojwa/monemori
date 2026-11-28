@@ -26,6 +26,32 @@ describe('seedSampleData', () => {
     expect((await repositories.monthlySummary('2026-09')).income).toBe(3_000_000);
   });
 
+  it('이번 달과 이전 달 지출 모두에 세 가지 만족도가 고르게 들어가 분석을 확인할 수 있다', async () => {
+    const { repositories, sampleData } = await load();
+
+    await sampleData.seedSampleData(NOW);
+
+    for (const month of ['2026-11', '2026-10', '2026-09']) {
+      const expenses = (await repositories.listTransactions({ month, type: 'expense', limit: 1000 }));
+      const counts = [1, 2, 3].map((v) => expenses.filter((t) => t.satisfaction === v).length);
+      expect(counts.every((n) => n > 0)).toBe(true);
+      // 평가하지 않은 지출도 섞여 있다.
+      expect(expenses.some((t) => t.satisfaction === null)).toBe(true);
+    }
+  });
+
+  it('일부 지출에는 만족도가 들어가 있고 수입에는 없다', async () => {
+    const { repositories, sampleData } = await load();
+
+    await sampleData.seedSampleData(NOW);
+
+    const list = await repositories.listTransactions({ limit: 1000 });
+    expect(list.some((t) => t.satisfaction === 1)).toBe(true);
+    expect(list.some((t) => t.satisfaction === 2)).toBe(true);
+    expect(list.some((t) => t.satisfaction === 3)).toBe(true);
+    expect(list.filter((t) => t.type === 'income').every((t) => t.satisfaction === null)).toBe(true);
+  });
+
   it('여러 번 넣어도 중복되지 않는다', async () => {
     const { repositories, sampleData } = await load();
 

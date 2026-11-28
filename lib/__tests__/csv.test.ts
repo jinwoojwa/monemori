@@ -7,6 +7,7 @@ const tx = (overrides: Partial<Transaction>): Transaction => ({
   type: 'expense',
   category: '식비',
   memo: null,
+  satisfaction: null,
   occurredAt: '2026-11-01',
   createdAt: '2026-11-01 00:00:00',
   ...overrides,
@@ -38,16 +39,25 @@ describe('csvCell', () => {
 
 describe('transactionsToCsv', () => {
   it('헤더만 있는 CSV를 돌려준다 (내역 없음)', () => {
-    expect(transactionsToCsv([])).toBe('날짜,유형,카테고리,금액,메모\r\n');
+    expect(transactionsToCsv([])).toBe('날짜,유형,카테고리,금액,메모,만족도\r\n');
   });
 
-  it('내역을 한 줄씩 날짜,유형,카테고리,금액,메모 순으로 만든다', () => {
+  it('내역을 한 줄씩 날짜,유형,카테고리,금액,메모,만족도 순으로 만든다', () => {
     const csv = transactionsToCsv([
-      tx({ memo: '점심' }),
+      tx({ memo: '점심', satisfaction: 1 }),
       tx({ id: 2, type: 'income', category: '급여', amount: 2000000, occurredAt: '2026-11-25' }),
+      tx({ id: 3, category: '교통', amount: 1450, occurredAt: '2026-11-26', satisfaction: 3 }),
+      tx({ id: 4, category: '쇼핑', amount: 9000, occurredAt: '2026-11-27', satisfaction: 2 }),
     ]);
     expect(csv).toBe(
-      ['날짜,유형,카테고리,금액,메모', '2026-11-01,지출,식비,5000,점심', '2026-11-25,수입,급여,2000000,', ''].join('\r\n'),
+      [
+        '날짜,유형,카테고리,금액,메모,만족도',
+        '2026-11-01,지출,식비,5000,점심,아쉬워요',
+        '2026-11-25,수입,급여,2000000,,',
+        '2026-11-26,지출,교통,1450,,만족해요',
+        '2026-11-27,지출,쇼핑,9000,,보통이에요',
+        '',
+      ].join('\r\n'),
     );
   });
 
@@ -89,6 +99,7 @@ describe('unescapeCsvText', () => {
 
 describe('parseTransactionsCsv', () => {
   const header = '날짜,유형,카테고리,금액,메모';
+  const headerWithSatisfaction = '날짜,유형,카테고리,금액,메모,만족도';
 
   it('내보낸 CSV를 입력값으로 되돌린다 (왕복)', () => {
     const original = [
@@ -96,12 +107,14 @@ describe('parseTransactionsCsv', () => {
       tx({ id: 2, type: 'income', category: '급여', amount: 2000000, occurredAt: '2026-11-25' }),
       tx({ id: 3, category: '=위험,카테고리', memo: '커피, "아메리카노"\n두 번째 줄' }),
       tx({ id: 4, memo: '+1 이벤트' }),
+      tx({ id: 5, memo: '배달', satisfaction: 1 }),
+      tx({ id: 6, satisfaction: 3 }),
     ];
     const { rows, errors } = parseTransactionsCsv(CSV_BOM + transactionsToCsv(original));
 
     expect(errors).toEqual([]);
     expect(rows).toEqual(
-      original.map((t) => ({ amount: t.amount, type: t.type, category: t.category, memo: t.memo ?? '', occurredAt: t.occurredAt })),
+      original.map((t) => ({ amount: t.amount, type: t.type, category: t.category, memo: t.memo ?? '', occurredAt: t.occurredAt, satisfaction: t.satisfaction ?? undefined })),
     );
   });
 
@@ -109,6 +122,45 @@ describe('parseTransactionsCsv', () => {
     const { rows, errors } = parseTransactionsCsv(`${header}\n2026-11-01,지출,식비,"12,000"\n`);
     expect(errors).toEqual([]);
     expect(rows[0]).toMatchObject({ amount: 12000, memo: '' });
+  });
+
+  it('만족도 열이 없는 이전 버전 파일도 가져온다', () => {
+    const { rows, errors } = parseTransactionsCsv(`${header}\n2026-11-01,지출,식비,5000,점심\n`);
+
+    expect(errors).toEqual([]);
+    expect(rows[0].satisfaction).toBeUndefined();
+  });
+
+  it('만족도 이름을 읽고 비어 있으면 미평가로 둔다', () => {
+    const { rows, errors } = parseTransactionsCsv(
+      [
+        headerWithSatisfaction,
+        '2026-11-01,지출,식비,5000,,아쉬워요',
+        '2026-11-02,지출,식비,5000,,보통이에요',
+        '2026-11-03,지출,식비,5000,,만족해요',
+        '2026-11-04,지출,식비,5000,,',
+        '2026-11-05,수입,급여,5000,',
+      ].join('\n'),
+    );
+
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => r.satisfaction)).toEqual([1, 2, 3, undefined, undefined]);
+  });
+
+  it('알 수 없는 만족도 이름과 수입의 만족도는 행 번호와 함께 거부한다', () => {
+    const { rows, errors } = parseTransactionsCsv(
+      [headerWithSatisfaction, '2026-11-01,지출,식비,5000,,최고예요', '2026-11-02,수입,급여,5000,,만족해요'].join('\n'),
+    );
+
+    expect(rows).toEqual([]);
+    expect(errors[0]).toContain('2행');
+    expect(errors[0]).toContain('만족도');
+    expect(errors[1]).toContain('3행');
+    expect(errors[1]).toContain('수입');
+  });
+
+  it('만족도 열이 없는 헤더인데 6번째 열이 있으면 거부한다', () => {
+    expect(parseTransactionsCsv(`${header}\n2026-11-01,지출,식비,5000,메모,만족해요\n`).errors[0]).toContain('열 개수');
   });
 
   it('헤더가 다르면 거부한다', () => {

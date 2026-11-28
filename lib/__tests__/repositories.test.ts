@@ -368,6 +368,63 @@ describe('deleteTransaction', () => {
   });
 });
 
+describe('지출 만족도', () => {
+  it('저장하고 조회하며 입력하지 않으면 null이다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 20000, type: 'expense', category: '식비', occurredAt: '2026-11-01', satisfaction: 1 });
+    await repositories.addTransaction({ amount: 3000, type: 'expense', category: '교통', occurredAt: '2026-11-02' });
+    await repositories.addTransaction({ amount: 5000, type: 'expense', category: '카페·간식', occurredAt: '2026-11-03', satisfaction: null });
+
+    const list = await repositories.listTransactions();
+
+    expect(list.map((t) => [t.category, t.satisfaction])).toEqual([['카페·간식', null], ['교통', null], ['식비', 1]]);
+  });
+
+  it('수입에 만족도를 넣으면 거부한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    await expect(
+      repositories.addTransaction({ amount: 1000, type: 'income', category: '급여', occurredAt: '2026-11-01', satisfaction: 2 }),
+    ).rejects.toThrow('수입');
+    expect(await repositories.listTransactions()).toHaveLength(0);
+  });
+
+  it('수정으로 만족도를 바꾸거나 비울 수 있다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const { lastInsertRowId } = await repositories.addTransaction({ amount: 20000, type: 'expense', category: '식비', occurredAt: '2026-11-01' });
+    const edit = (satisfaction: 1 | 2 | 3 | null) =>
+      repositories.updateTransaction(lastInsertRowId, { amount: 20000, type: 'expense', category: '식비', occurredAt: '2026-11-01', satisfaction });
+
+    await edit(1);
+    expect((await repositories.listTransactions())[0].satisfaction).toBe(1);
+    await edit(3);
+    expect((await repositories.listTransactions())[0].satisfaction).toBe(3);
+    await edit(null);
+    expect((await repositories.listTransactions())[0].satisfaction).toBeNull();
+  });
+
+  it('지출을 수입으로 바꿀 때 만족도가 남아 있으면 거부한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const { lastInsertRowId } = await repositories.addTransaction({ amount: 20000, type: 'expense', category: '식비', occurredAt: '2026-11-01', satisfaction: 1 });
+
+    await expect(
+      repositories.updateTransaction(lastInsertRowId, { amount: 20000, type: 'income', category: '급여', occurredAt: '2026-11-01', satisfaction: 1 }),
+    ).rejects.toThrow('수입');
+  });
+
+  it('CSV 가져오기로 만족도가 함께 들어온다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    await repositories.importTransactions([
+      { amount: 20000, type: 'expense', category: '식비', occurredAt: '2026-11-01', satisfaction: 1 },
+      { amount: 3000, type: 'expense', category: '교통', occurredAt: '2026-11-02' },
+    ]);
+
+    const list = await repositories.listTransactions();
+    expect(list.map((t) => t.satisfaction)).toEqual([null, 1]);
+  });
+});
+
 describe('listTransactions 필터', () => {
   async function seed() {
     const loaded = await loadModulesWithFreshDatabase();

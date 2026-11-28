@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { SatisfactionMark } from '@/components/Icons';
 import { MonthPickerModal } from '@/components/MonthPickerModal';
 import { money } from '@/components/Money';
 import { Screen } from '@/components/Screen';
@@ -110,11 +111,12 @@ export default function TransactionsScreen() {
                 <Text style={styles.category}>{item.category}</Text>
                 <Text style={styles.date}>{item.occurredAt}{item.memo ? ` · ${item.memo}` : ''}</Text>
               </View>
-              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{item.type === 'income' ? '+' : '-'}{money(item.amount)}</Text>
+              {item.satisfaction && <SatisfactionMark value={item.satisfaction} />}
+              <Text style={[styles.amount, item.type === 'income' && styles.incomeAmount]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{item.type === 'income' ? '+' : '-'}{money(item.amount)}</Text>
             </Pressable>
           ))
         )}
-        {items.length > 0 && <Text style={styles.hint}>항목을 누르면 수정하거나 삭제할 수 있고, 길게 누르면 바로 삭제를 확인합니다.</Text>}
+        {items.length > 0 && <Text style={styles.hint}>항목을 누르면 수정하거나 삭제할 수 있고, 길게 누르면 바로 삭제가 가능합니다.</Text>}
         {/* 플로팅 버튼에 마지막 항목이 가려지지 않도록 비워 둔다 */}
         <View style={styles.fabSpace} />
       </Screen>
@@ -158,6 +160,8 @@ const styles = StyleSheet.create({
   itemMain: { flex: 1 },
   category: { fontWeight: '600', color: colors.text },
   amount: { flexShrink: 1, fontWeight: '600', color: colors.text },
+  // 수입만 색을 입힌다. 대부분인 지출은 본문색으로 두어 목록을 차분하게 유지한다.
+  incomeAmount: { color: colors.incomeText },
   date: { color: colors.textMuted, marginTop: 3 },
   fabSpace: { height: 64 },
   fab: { position: 'absolute', right: 20, bottom: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },

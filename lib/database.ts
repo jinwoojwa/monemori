@@ -1,7 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
 const DATABASE_NAME = 'monemori.db';
-const LATEST_SCHEMA_VERSION = 2;
+const LATEST_SCHEMA_VERSION = 3;
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -71,7 +71,23 @@ export async function initializeDatabase() {
     }
   }
 
-  if (LATEST_SCHEMA_VERSION !== 2) {
+  if (currentVersion < 3) {
+    try {
+      // 지출 만족도(1 아쉬워요, 2 보통이에요, 3 만족해요). 기존 내역과 수입은 NULL(미평가)이다.
+      await database.execAsync(`
+      BEGIN TRANSACTION;
+      ALTER TABLE transactions ADD COLUMN satisfaction INTEGER
+        CHECK (satisfaction IS NULL OR satisfaction IN (1, 2, 3));
+      PRAGMA user_version = 3;
+      COMMIT;
+    `);
+    } catch (error) {
+      await database.execAsync('ROLLBACK;').catch(() => undefined);
+      throw error;
+    }
+  }
+
+  if (LATEST_SCHEMA_VERSION !== 3) {
     throw new Error('새 마이그레이션을 추가해 주세요.');
   }
 }

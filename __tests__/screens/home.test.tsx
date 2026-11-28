@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { colors } from '@/constants/theme';
 import { initializeDatabase } from '@/lib/database';
 import { currentMonth } from '@/lib/month';
 import { addTransaction, setMonthlyBudget } from '@/lib/repositories';
@@ -90,6 +91,29 @@ describe('홈 화면', () => {
     expect(screen.getByTestId('category-icon-expense_food', hidden)).toBeTruthy();
     expect(screen.getByTestId('category-icon-income_salary', hidden)).toBeTruthy();
     expect(screen.getAllByTestId('category-badge', hidden)).toHaveLength(1);
+  });
+
+  it('최근 내역에는 만족도 표정을 표시하지 않는다 (내역 탭에서만 보인다)', async () => {
+    const month = currentMonth();
+    await addTransaction({ amount: 20000, type: 'expense', category: '식비', occurredAt: `${month}-02`, satisfaction: 1 });
+    await addTransaction({ amount: 5000, type: 'expense', category: '교통', occurredAt: `${month}-03`, satisfaction: 3 });
+    await addTransaction({ amount: 3000, type: 'expense', category: '쇼핑', occurredAt: `${month}-04`, satisfaction: 2 });
+    await render(<HomeScreen />);
+    const hidden = { includeHiddenElements: true };
+
+    await screen.findByText('쇼핑');
+    for (const value of [1, 2, 3]) expect(screen.queryByTestId(`satisfaction-${value}`, hidden)).toBeNull();
+  });
+
+  it('최근 내역에서 수입 금액만 색을 입히고 지출은 본문색을 유지한다', async () => {
+    const month = currentMonth();
+    await addTransaction({ amount: 3000000, type: 'income', category: '급여', occurredAt: `${month}-02` });
+    await addTransaction({ amount: 12000, type: 'expense', category: '식비', occurredAt: `${month}-03` });
+    await render(<HomeScreen />);
+
+    const color = async (text: string) => StyleSheet.flatten((await screen.findByText(text)).props.style).color;
+    expect(await color('+3,000,000원')).toBe(colors.incomeText);
+    expect(await color('-12,000원')).toBe(colors.text);
   });
 
   it('내역이 없으면 안내 문구를 보여준다', async () => {
