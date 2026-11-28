@@ -1,6 +1,7 @@
 import { daysInMonth } from '@/lib/date';
 import { shiftMonth } from '@/lib/month';
-import type { DayExpense } from '@/types/domain';
+import { SATISFACTIONS } from '@/lib/satisfaction';
+import type { DayExpense, Satisfaction, SatisfactionRow } from '@/types/domain';
 
 export type ExpenseSummary = {
   /** 내역(기록) 기준 지출 합계. 고정지출은 포함하지 않는다. */
@@ -50,4 +51,70 @@ export function summarizeExpenses(current: readonly DayExpense[], previous: read
   const percent = previousTotal > 0 ? Math.round((delta / previousTotal) * 100) : null;
 
   return { total, count, daysElapsed, daysInMonth: monthDays, isCurrentMonth, dailyAverage, projectedTotal, previous: { total: previousTotal, delta, percent } };
+}
+
+/**
+ * 합이 정확히 100이 되도록 비율(%)을 나눈다(가장 큰 나머지 방식). 단순 반올림은 33·33·33처럼 99가 되거나 101이 될 수 있다.
+ * 합계가 0이면 모두 0이다.
+ */
+export function distributePercents(values: readonly number[]): number[] {
+  const sum = values.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return values.map(() => 0);
+  const exact = values.map((v) => (v / sum) * 100);
+  const result = exact.map(Math.floor);
+  let remaining = 100 - result.reduce((a, b) => a + b, 0);
+  const order = exact.map((e, i) => ({ i, rest: e - Math.floor(e) })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (const { i } of order) {
+    if (remaining <= 0) break;
+    result[i] += 1;
+    remaining -= 1;
+  }
+  return result;
+}
+
+export type SatisfactionLevelSummary = {
+  count: number;
+  total: number;
+  /** 평가한 지출 금액 중 이 만족도의 비율(%, 세 가지 합이 100). 평가한 지출이 없으면 0. */
+  percent: number;
+};
+
+export type SatisfactionSummary = {
+  /** 평가한 지출(만족도가 있는 것). */
+  rated: { count: number; total: number };
+  /** 아직 평가하지 않은 지출. */
+  unrated: { count: number; total: number };
+  byLevel: Record<Satisfaction, SatisfactionLevelSummary>;
+  /** 아쉬운 지출이 전체 지출(평가 전 포함)에서 차지하는 비율(%, 반올림). 지출이 없으면 0. */
+  regretShare: number;
+  /** 아쉬운 지출이 가장 큰 카테고리(금액, 같으면 건수, 같으면 이름순). 아쉬운 지출이 없으면 null. */
+  topRegretCategory: { category: string; total: number; count: number } | null;
+};
+
+/** 한 달 지출의 만족도 요약. 비율은 건수가 아니라 금액 기준이다(절약 효과가 큰 쪽이 눈에 띄도록). */
+export function summarizeSatisfaction(rows: readonly SatisfactionRow[]): SatisfactionSummary {
+  const sumOf = (list: readonly SatisfactionRow[]) => ({
+    count: list.reduce((n, r) => n + r.count, 0),
+    total: list.reduce((n, r) => n + r.total, 0),
+  });
+  const ratedRows = rows.filter((r) => r.satisfaction !== null);
+  const rated = sumOf(ratedRows);
+  const unrated = sumOf(rows.filter((r) => r.satisfaction === null));
+
+  const levelRows = SATISFACTIONS.map((level) => sumOf(ratedRows.filter((r) => r.satisfaction === level)));
+  const percents = distributePercents(levelRows.map((l) => l.total));
+  const byLevel = Object.fromEntries(SATISFACTIONS.map((level, i) => [level, { ...levelRows[i], percent: percents[i] }])) as Record<Satisfaction, SatisfactionLevelSummary>;
+
+  const regretByCategory = new Map<string, { total: number; count: number }>();
+  for (const row of rows.filter((r) => r.satisfaction === 1)) {
+    const current = regretByCategory.get(row.category) ?? { total: 0, count: 0 };
+    regretByCategory.set(row.category, { total: current.total + row.total, count: current.count + row.count });
+  }
+  const topRegretCategory =
+    [...regretByCategory.entries()]
+      .map(([category, value]) => ({ category, ...value }))
+      .sort((a, b) => b.total - a.total || b.count - a.count || a.category.localeCompare(b.category, 'ko'))[0] ?? null;
+
+  const grandTotal = rated.total + unrated.total;
+  return { rated, unrated, byLevel, regretShare: grandTotal > 0 ? Math.round((byLevel[1].total / grandTotal) * 100) : 0, topRegretCategory };
 }

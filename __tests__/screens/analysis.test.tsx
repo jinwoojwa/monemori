@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { colors } from '@/constants/theme';
 import AnalysisScreen from '@/src/app/(tabs)/analysis';
 import { initializeDatabase } from '@/lib/database';
@@ -25,7 +26,8 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-const expense = (amount: number, occurredAt: string, category = '식비') => addTransaction({ amount, type: 'expense', category, occurredAt });
+const expense = (amount: number, occurredAt: string, category = '식비', satisfaction?: 1 | 2 | 3) =>
+  addTransaction({ amount, type: 'expense', category, occurredAt, satisfaction });
 const card = async () => within(await screen.findByTestId('analysis-summary'));
 
 describe('분석 화면', () => {
@@ -182,5 +184,105 @@ describe('분석 화면', () => {
 
     expect(await screen.findByText('2026년 9월')).toBeTruthy();
     expect(await (await card()).findByText('9월 지출')).toBeTruthy();
+  });
+
+  describe('만족도 카드', () => {
+    const satisfactionCard = async () => within(await screen.findByTestId('analysis-satisfaction'));
+
+    it('평가한 지출의 만족/보통/아쉬움 금액 비율 막대와 범례를 보여준다', async () => {
+      await expense(40000, '2026-11-02', '쇼핑', 3);
+      await expense(35000, '2026-11-03', '식비', 2);
+      await expense(25000, '2026-11-04', '식비', 1);
+      await render(<AnalysisScreen />);
+
+      const card = await satisfactionCard();
+      expect(await card.findByText('만족도')).toBeTruthy();
+      expect(card.getByText('평가한 지출 3건 기준')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-3')).getByText('40%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-2')).getByText('35%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-1')).getByText('25%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-1')).getByText('25,000원')).toBeTruthy();
+      // 막대는 비율만큼 flex를 가진다.
+      const flex = (level: number) => StyleSheet.flatten(card.getByTestId(`satisfaction-bar-${level}`, { includeHiddenElements: true }).props.style).flex;
+      expect([flex(3), flex(2), flex(1)]).toEqual([40, 35, 25]);
+    });
+
+    it('아쉬운 지출 합계와 전체 지출 대비 비율, 가장 아쉬운 카테고리를 보여준다', async () => {
+      await expense(20000, '2026-11-02', '식비', 1);
+      await expense(10000, '2026-11-03', '쇼핑', 1);
+      await expense(70000, '2026-11-04', '문화·여가', 3);
+      await render(<AnalysisScreen />);
+
+      const regret = within(await screen.findByTestId('satisfaction-regret'));
+      expect(regret.getByText('30,000원')).toBeTruthy();
+      expect(regret.getByText(/전체 지출의 30%/)).toBeTruthy();
+      expect(regret.getByText('가장 아쉬운 카테고리는 식비(20,000원)예요')).toBeTruthy();
+    });
+
+    it('아쉬운 지출이 없으면 아쉬운 지출 요약을 숨긴다', async () => {
+      await expense(70000, '2026-11-04', '문화·여가', 3);
+      await render(<AnalysisScreen />);
+
+      await satisfactionCard();
+      expect(screen.queryByTestId('satisfaction-regret')).toBeNull();
+    });
+
+    it('평가하지 않은 지출이 있으면 건수를 안내하고, 없으면 안내를 숨긴다', async () => {
+      await expense(20000, '2026-11-02', '식비', 1);
+      await expense(5000, '2026-11-03', '교통');
+      await expense(6000, '2026-11-04', '교통');
+      await render(<AnalysisScreen />);
+
+      expect(await screen.findByText(/아직 평가하지 않은 지출 2건이 있어요/)).toBeTruthy();
+    });
+
+    it('모든 지출을 평가했으면 평가 안내가 없다', async () => {
+      await expense(20000, '2026-11-02', '식비', 1);
+      await render(<AnalysisScreen />);
+
+      await satisfactionCard();
+      expect(screen.queryByTestId('satisfaction-unrated')).toBeNull();
+    });
+
+    it('평가한 지출이 하나도 없으면 막대 대신 평가를 유도하는 안내를 보여준다', async () => {
+      await expense(20000, '2026-11-02', '식비');
+      await render(<AnalysisScreen />);
+
+      const card = await satisfactionCard();
+      expect(await card.findByText(/아직 평가한 지출이 없어요/)).toBeTruthy();
+      expect(card.queryByTestId('satisfaction-bar')).toBeNull();
+      expect(card.queryByText(/기준/)).toBeNull();
+      expect(card.getByText(/아직 평가하지 않은 지출 1건이 있어요/)).toBeTruthy();
+    });
+
+    it('이 달에 지출이 없으면 만족도 카드를 보여주지 않는다', async () => {
+      await render(<AnalysisScreen />);
+
+      await screen.findByTestId('analysis-summary');
+      expect(screen.queryByTestId('analysis-satisfaction')).toBeNull();
+    });
+
+    it('수입의 만족도나 다른 달 지출은 섞이지 않는다', async () => {
+      await expense(40000, '2026-11-02', '쇼핑', 3);
+      await expense(999000, '2026-10-02', '식비', 1);
+      await render(<AnalysisScreen />);
+
+      const card = await satisfactionCard();
+      expect(await card.findByText('평가한 지출 1건 기준')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-1')).getByText('0%')).toBeTruthy();
+    });
+
+    it('월을 바꾸면 그 달의 만족도로 바뀐다', async () => {
+      await expense(40000, '2026-11-02', '쇼핑', 3);
+      await expense(30000, '2026-10-02', '식비', 1);
+      await render(<AnalysisScreen />);
+      await screen.findByText('평가한 지출 1건 기준');
+
+      await fireEvent.press(screen.getByLabelText('이전 달'));
+
+      const card = await satisfactionCard();
+      expect(await within(card.getByTestId('satisfaction-legend-1')).findByText('100%')).toBeTruthy();
+      expect(within(card.getByTestId('satisfaction-legend-3')).getByText('0%')).toBeTruthy();
+    });
   });
 });

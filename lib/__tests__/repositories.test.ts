@@ -563,6 +563,35 @@ describe('monthlyExpenseDays', () => {
   });
 });
 
+describe('monthlySatisfactionRows', () => {
+  const byKey = (rows: { satisfaction: number | null; category: string }[]) => (key: string) => rows.find((r) => `${r.satisfaction}|${r.category}` === key);
+
+  it('해당 월 지출을 만족도·카테고리별로 합치고 평가하지 않은 지출은 null로 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const add = repositories.addTransaction;
+    await add({ amount: 10000, type: 'expense', category: '식비', occurredAt: '2026-11-01', satisfaction: 1 });
+    await add({ amount: 15000, type: 'expense', category: '식비', occurredAt: '2026-11-02', satisfaction: 1 });
+    await add({ amount: 5000, type: 'expense', category: '식비', occurredAt: '2026-11-03' });
+    await add({ amount: 60000, type: 'expense', category: '쇼핑', occurredAt: '2026-11-04', satisfaction: 3 });
+    await add({ amount: 3000000, type: 'income', category: '급여', occurredAt: '2026-11-01' });
+    await add({ amount: 777, type: 'expense', category: '식비', occurredAt: '2026-10-31', satisfaction: 2 });
+
+    const rows = await repositories.monthlySatisfactionRows('2026-11');
+    const find = byKey(rows);
+
+    expect(rows).toHaveLength(3);
+    expect(find('1|식비')).toMatchObject({ total: 25000, count: 2 });
+    expect(find('null|식비')).toMatchObject({ total: 5000, count: 1 });
+    expect(find('3|쇼핑')).toMatchObject({ total: 60000, count: 1 });
+  });
+
+  it('지출이 없는 달은 빈 배열이다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    expect(await repositories.monthlySatisfactionRows('2026-11')).toEqual([]);
+  });
+});
+
 describe('월 예산', () => {
   it('설정 전에는 null이고, 저장하면 조회되며, 다시 저장하면 덮어쓴다', async () => {
     const { repositories } = await loadModulesWithFreshDatabase();

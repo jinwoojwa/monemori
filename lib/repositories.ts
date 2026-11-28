@@ -7,7 +7,7 @@ import {
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { CategoryTotal, DayExpense, MonthlySummary, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, DayExpense, MonthlySummary, SatisfactionRow, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -312,6 +312,17 @@ export async function monthlyExpenseDays(month: string): Promise<DayExpense[]> {
     `SELECT CAST(substr(occurred_at, 9, 2) AS INTEGER) AS day, SUM(amount) AS total, COUNT(*) AS count
      FROM transactions WHERE type = 'expense' AND substr(occurred_at, 1, 7) = ?
      GROUP BY day ORDER BY day`,
+    month,
+  );
+}
+
+/** 해당 월 지출 내역을 만족도·카테고리별로 합친다. 평가하지 않은 지출은 satisfaction이 null. 수입·고정지출은 포함하지 않는다. */
+export async function monthlySatisfactionRows(month: string): Promise<SatisfactionRow[]> {
+  const database = await getDatabase();
+  return database.getAllAsync<SatisfactionRow>(
+    `SELECT satisfaction, category, SUM(amount) AS total, COUNT(*) AS count
+     FROM transactions WHERE type = 'expense' AND substr(occurred_at, 1, 7) = ?
+     GROUP BY satisfaction, category`,
     month,
   );
 }
