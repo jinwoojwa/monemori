@@ -33,3 +33,14 @@ export function formatAmountInput(text: string): string {
   const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, MAX_AMOUNT_DIGITS);
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+
+/**
+ * 차트 축에 쓰는 짧은 금액. 1만 원 미만은 "5,000원", 1억 미만은 "73만", 1억 이상은 "1.2억"으로 줄인다.
+ * 만 단위는 반올림하고, 억 단위는 소수 첫째 자리까지 버림한다.
+ */
+export function formatAxisAmount(value: number): string {
+  const abs = Math.abs(value);
+  if (abs < 10_000) return formatMoney(value);
+  if (abs < EOK) return `${number.format(Math.round(value / 10_000))}만`;
+  return `${Math.floor(value / (EOK / 10)) / 10}억`;
+}

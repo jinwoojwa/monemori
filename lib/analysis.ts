@@ -118,3 +118,55 @@ export function summarizeSatisfaction(rows: readonly SatisfactionRow[]): Satisfa
   const grandTotal = rated.total + unrated.total;
   return { rated, unrated, byLevel, regretShare: grandTotal > 0 ? Math.round((byLevel[1].total / grandTotal) * 100) : 0, topRegretCategory };
 }
+
+export type FlowPoint = { day: number; value: number };
+
+export type DailyFlow = {
+  /** 선택한 달(YYYY-MM). x축 라벨 "11/1"에 쓴다. */
+  month: string;
+  /** x축의 마지막 날 = 그 달의 일수. */
+  domainEnd: number;
+  /** x축에 표시할 날짜: 1일, 10일, 20일, 마지막 날. */
+  ticks: number[];
+  /** 날마다 그날의 지출 합계. 이번 달은 오늘까지, 지난 달은 그 달 전체, 미래 달은 비어 있다. 지출이 없는 날은 0이다. */
+  points: FlowPoint[];
+  total: number;
+  /** 하루 평균(경과 일수 기준, 요약 카드와 같은 값). */
+  average: number;
+  /** 하루 지출이 가장 큰 날(같으면 앞선 날). 지출이 없으면 null. */
+  peak: FlowPoint | null;
+  /** y축 최대값(하루 지출의 최댓값, 최소 1). */
+  max: number;
+};
+
+/** x축 라벨 "11/1". 월·일 모두 0을 채우지 않는다. */
+export function formatFlowTick(month: string, day: number): string {
+  return `${Number(month.slice(5, 7))}/${day}`;
+}
+
+/**
+ * 한 달의 일별 지출 흐름(날짜마다 그날 얼마를 썼는지) 데이터를 만든다. 누적이 아니라 날마다의 금액이라 오르내리고,
+ * 하루 평균선과 가장 많이 쓴 날을 기준·강조로 함께 준다. days는 `monthlyExpenseDays`의 결과이고 today는 오늘이다.
+ */
+export function buildDailyFlow(days: readonly DayExpense[], month: string, today: Date = new Date()): DailyFlow {
+  const [year, mon] = month.split('-').map(Number);
+  const monthDays = daysInMonth(year, mon);
+  const currentKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  const lastDay = month === currentKey ? today.getDate() : month < currentKey ? monthDays : 0;
+
+  const byDay = new Map(days.map((d) => [d.day, d.total]));
+  const points: FlowPoint[] = Array.from({ length: lastDay }, (_, i) => ({ day: i + 1, value: byDay.get(i + 1) ?? 0 }));
+  const total = points.reduce((sum, p) => sum + p.value, 0);
+  const peak = points.reduce<FlowPoint | null>((best, p) => (p.value > 0 && (best === null || p.value > best.value) ? p : best), null);
+
+  return {
+    month,
+    domainEnd: monthDays,
+    ticks: [1, 10, 20, monthDays],
+    points,
+    total,
+    average: lastDay > 0 ? Math.round(total / lastDay) : 0,
+    peak,
+    max: Math.max(peak?.value ?? 0, 1),
+  };
+}
