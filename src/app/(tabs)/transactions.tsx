@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Fab, FAB_SPACE } from '@/components/Fab';
 import { SatisfactionMark } from '@/components/Icons';
 import { MonthPickerModal } from '@/components/MonthPickerModal';
 import { money } from '@/components/Money';
@@ -119,12 +120,10 @@ export default function TransactionsScreen() {
         )}
         {items.length > 0 && <Text style={styles.hint}>항목을 누르면 수정하거나 삭제할 수 있고, 길게 누르면 바로 삭제가 가능합니다.</Text>}
         {/* 플로팅 버튼에 마지막 항목이 가려지지 않도록 비워 둔다 */}
-        <View style={styles.fabSpace} />
+        <View style={{ height: FAB_SPACE }} />
       </Screen>
 
-      <Pressable onPress={openAdd} style={styles.fab} accessibilityRole="button" accessibilityLabel="내역 추가">
-        <Text style={styles.fabText}>+</Text>
-      </Pressable>
+      <Fab label="내역 추가" onPress={openAdd} />
 
       <MonthPickerModal visible={pickerOpen} selected={month} markedMonths={markedMonths} onSelect={setMonth} onClose={() => setPickerOpen(false)} />
       <TransactionFormModal visible={formOpen} editing={editing} onClose={() => setFormOpen(false)} onChanged={load} />
@@ -164,7 +163,4 @@ const styles = StyleSheet.create({
   // 수입만 색을 입힌다. 대부분인 지출은 본문색으로 두어 목록을 차분하게 유지한다.
   incomeAmount: { color: colors.incomeText },
   date: { color: colors.textMuted, marginTop: 3 },
-  fabSpace: { height: 64 },
-  fab: { position: 'absolute', right: 20, bottom: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  fabText: { color: colors.onPrimary, fontSize: 30, lineHeight: 34, fontWeight: '300' },
 });

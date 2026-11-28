@@ -217,5 +217,15 @@
     "dependencies": [
       "F020"
     ]
+  },
+  {
+    "id": "F025",
+    "name": "구독 탭 모달 입력",
+    "description": "구독 등록·수정 폼을 모달로 이동(플로팅 + 버튼, 수정·삭제는 모달에서, 목록에 카테고리 아이콘). 결제일은 1~31 격자 시트, 카테고리는 선택 시트(기본 '구독'), 금액은 쉼표·원 단위. 기록 모달과 공용 폼 부품(FormSheet·AmountField·SelectField·FormTextInput)과 Fab 컴포넌트 추출. 서비스 브랜드 로고 이미지는 상표·유지보수 문제로 넣지 않음",
+    "status": "completed",
+    "dependencies": [
+      "F020",
+      "F024"
+    ]
   }
 ]
