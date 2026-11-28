@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native';
 import { initializeDatabase } from '@/lib/database';
+import { colors } from '@/constants/theme';
 
 type DatabaseState = { status: 'loading' } | { status: 'ready' } | { status: 'error'; message: string };
 
@@ -47,7 +48,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 18, fontWeight: '700' },
-  description: { color: '#667085', textAlign: 'center', lineHeight: 20 },
-  detail: { color: '#98A2B3', fontSize: 12, textAlign: 'center' },
+  title: { fontSize: 18, fontWeight: '600' },
+  description: { color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
+  detail: { color: colors.textSubtle, fontSize: 12, textAlign: 'center' },
 });

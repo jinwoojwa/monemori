@@ -26,7 +26,7 @@ describe('내역 화면', () => {
     await fireEvent.press(screen.getByText('저장'));
 
     expect(await screen.findByText('2026-11-10')).toBeTruthy();
-    expect(screen.getByText('12,000원')).toBeTruthy();
+    expect(screen.getByText('-12,000원')).toBeTruthy();
     const [saved] = await listTransactions();
     expect(saved).toMatchObject({ amount: 12000, type: 'expense', category: '식비' });
   });
@@ -53,7 +53,7 @@ describe('내역 화면', () => {
     await fireEvent.changeText(screen.getByPlaceholderText('금액'), '7000');
     await fireEvent.press(screen.getByText('수정 완료'));
 
-    expect(await screen.findByText('7,000원')).toBeTruthy();
+    expect(await screen.findByText('-7,000원')).toBeTruthy();
     expect(screen.getByText('수입 · 지출 기록')).toBeTruthy();
     expect((await listTransactions())[0].amount).toBe(7000);
   });

@@ -1,0 +1,24 @@
+const number = new Intl.NumberFormat('ko-KR');
+
+const EOK = 100_000_000;
+const JO = 1_000_000_000_000;
+
+/** 정수 원 단위 금액을 "12,000원"으로. */
+export function formatMoney(value: number): string {
+  return `${number.format(value)}원`;
+}
+
+/**
+ * 카드처럼 폭이 좁은 곳용 표기. 1억 미만은 전체 금액을 그대로, 1억 이상은 소수 첫째 자리까지(버림)
+ * "1.2억원", 1조 이상은 "1.2조원"으로 줄인다. 음수는 앞에 "-"를 붙인다.
+ */
+export function formatMoneyCompact(value: number): string {
+  const abs = Math.abs(value);
+  if (abs < EOK) return formatMoney(value);
+  const [unit, label] = abs >= JO ? [JO, '조'] : [EOK, '억'];
+  // 부동소수점 오차를 피하려고 정수 나눗셈으로 소수 첫째 자리까지 구한다.
+  const tenths = Math.floor(abs / (unit / 10));
+  const whole = Math.floor(tenths / 10);
+  const decimal = tenths % 10;
+  return `${value < 0 ? '-' : ''}${number.format(whole)}${decimal ? `.${decimal}` : ''}${label}원`;
+}

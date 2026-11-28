@@ -6,6 +6,7 @@
 | ----------------- | ------------------------------------------------------------------------------------ |
 | `src/app/`        | Expo Router 라우트 전용. 화면과 `_layout.tsx`만 둔다. 비라우트 코드 금지             |
 | `src/app/(tabs)/` | 탭 화면: 홈(`index`), 내역(`transactions`), 구독(`subscriptions`), 리포트(`reports`) |
+| `constants/`      | 디자인 토큰(`theme.ts`: 색상·모서리). 색상은 하드코딩하지 않고 여기서 가져온다 |
 | `components/`     | 재사용 UI 컴포넌트 (`Screen`, `Money` 등)                                            |
 | `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리)                 |
 | `types/`          | 도메인 타입 (`domain.ts`)                                                            |

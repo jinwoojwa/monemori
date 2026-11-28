@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { initializeDatabase } from '@/lib/database';
 import { currentMonth } from '@/lib/month';
-import { addSubscription, addTransaction, getMonthlyBudget, setMonthlyBudget } from '@/lib/repositories';
+import { addTransaction, setMonthlyBudget } from '@/lib/repositories';
 import { clearAllTables } from '@/lib/testing/resetTables';
 import HomeScreen from '@/src/app/(tabs)/index';
 
@@ -33,6 +34,17 @@ describe('홈 화면', () => {
     expect(screen.getAllByText('12,000원').length).toBeGreaterThan(0);
   });
 
+  it('1억 이상 금액은 카드에서 억 단위로 줄여 보여준다', async () => {
+    const month = currentMonth();
+    await addTransaction({ amount: 123456789, type: 'income', category: '급여', occurredAt: `${month}-01` });
+    await addTransaction({ amount: 30000, type: 'expense', category: '식비', occurredAt: `${month}-02` });
+    await render(<HomeScreen />);
+
+    // 수입 카드와 잔액 카드(123,426,789원)가 모두 1.2억원이고, 최근 내역은 전체 금액을 보여준다.
+    expect(await screen.findAllByText('1.2억원')).toHaveLength(2);
+    expect(screen.getByText('+123,456,789원')).toBeTruthy();
+  });
+
   it('이번 달 잔액을 요약 섹션에 보여준다', async () => {
     const month = currentMonth();
     await addTransaction({ amount: 3000000, type: 'income', category: '급여', occurredAt: `${month}-01` });
@@ -40,6 +52,14 @@ describe('홈 화면', () => {
     await render(<HomeScreen />);
 
     expect(await screen.findByText('2,988,000원')).toBeTruthy();
+  });
+
+  it('요약 제목과 최근 내역 제목의 글자 크기가 같다', async () => {
+    await render(<HomeScreen />);
+
+    const size = (text: string | RegExp) => StyleSheet.flatten(screen.getByText(text).props.style).fontSize;
+    expect(await screen.findByText(/월 요약$/)).toBeTruthy();
+    expect(size(/월 요약$/)).toBe(size('최근 내역'));
   });
 
   it('최근 내역을 최신순 5건까지만 보여주고 수입·지출 부호를 구분한다', async () => {
@@ -72,56 +92,14 @@ describe('홈 화면', () => {
     expect(mockPush).toHaveBeenCalledWith('/transactions');
   });
 
-  it('예산이 없으면 미설정 안내와 설정 버튼을 보여준다', async () => {
-    await render(<HomeScreen />);
-
-    expect(await screen.findByText('예산 미설정')).toBeTruthy();
-    expect(screen.getByText('예산 설정')).toBeTruthy();
-  });
-
-  it('예산 소진율을 구독 고정비를 포함한 지출로 계산한다', async () => {
-    const month = currentMonth();
-    await addTransaction({ amount: 150000, type: 'expense', category: '식비', occurredAt: `${month}-06` });
-    await addSubscription({ name: '넷플릭스', amount: 50000, billingDay: 5 });
-    await setMonthlyBudget(500000);
-    await render(<HomeScreen />);
-
-    expect(await screen.findByText('40%')).toBeTruthy();
-    expect(screen.getByText('300,000원 남음')).toBeTruthy();
-  });
-
-  it('예산을 넘기면 퍼센트가 100을 넘고 초과 금액을 보여준다', async () => {
-    const month = currentMonth();
-    await addTransaction({ amount: 150000, type: 'expense', category: '식비', occurredAt: `${month}-06` });
+  it('홈에는 예산 도넛과 예산 설정 버튼이 없다', async () => {
     await setMonthlyBudget(100000);
     await render(<HomeScreen />);
 
-    expect(await screen.findByText('150%')).toBeTruthy();
-    expect(screen.getByText('50,000원 초과')).toBeTruthy();
-  });
-
-  it('예산을 입력해 저장하면 DB에 저장되고 도넛이 갱신된다', async () => {
-    const month = currentMonth();
-    await addTransaction({ amount: 25000, type: 'expense', category: '식비', occurredAt: `${month}-06` });
-    await render(<HomeScreen />);
-
-    await fireEvent.press(await screen.findByText('예산 설정'));
-    await fireEvent.changeText(screen.getByPlaceholderText('월 예산 (원)'), '100,000');
-    await fireEvent.press(screen.getByText('저장'));
-
-    expect(await screen.findByText('25%')).toBeTruthy();
-    expect(await getMonthlyBudget()).toBe(100000);
-    expect(screen.getByText('예산 수정')).toBeTruthy();
-  });
-
-  it('잘못된 예산은 오류를 보여주고 저장하지 않는다', async () => {
-    await render(<HomeScreen />);
-
-    await fireEvent.press(await screen.findByText('예산 설정'));
-    await fireEvent.changeText(screen.getByPlaceholderText('월 예산 (원)'), '0');
-    await fireEvent.press(screen.getByText('저장'));
-
-    expect(await screen.findByText('예산은 1원 이상의 정수로 입력해 주세요.')).toBeTruthy();
-    expect(await getMonthlyBudget()).toBeNull();
+    await screen.findByText('이번 달 잔액');
+    expect(screen.queryByLabelText('예산 미설정')).toBeNull();
+    expect(screen.queryByText('예산 설정')).toBeNull();
+    expect(screen.queryByText('예산 수정')).toBeNull();
+    expect(screen.queryByText('0%')).toBeNull();
   });
 });

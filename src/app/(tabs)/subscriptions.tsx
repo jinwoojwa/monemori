@@ -12,6 +12,7 @@ import {
 } from '@/lib/repositories';
 import { parseAmount, validateSubscriptionInput } from '@/lib/validation';
 import type { Subscription } from '@/types/domain';
+import { colors, radius } from '@/constants/theme';
 
 export default function SubscriptionsScreen() {
   const [items, setItems] = useState<Subscription[]>([]);
@@ -92,7 +93,7 @@ export default function SubscriptionsScreen() {
         <TextInput value={billingDay} onChangeText={setBillingDay} placeholder="결제일 (1~31)" keyboardType="numeric" style={styles.input} />
         <TextInput value={category} onChangeText={setCategory} placeholder="카테고리 (비우면 ‘구독’)" style={styles.input} />
         <Button title={editingId === null ? '등록' : '수정 완료'} onPress={save} />
-        {editingId !== null && <Button title="취소" color="#667085" onPress={resetForm} />}
+        {editingId !== null && <Button title="취소" color={colors.textMuted} onPress={resetForm} />}
       </View>
 
       <Text style={styles.subheading}>구독 목록</Text>
@@ -128,22 +129,22 @@ export default function SubscriptionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 22, fontWeight: '700' },
-  subheading: { fontSize: 18, fontWeight: '700' },
-  form: { gap: 10, backgroundColor: '#F9FAFB', padding: 14, borderRadius: 12 },
-  input: { backgroundColor: 'white', borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 8, padding: 12 },
-  empty: { padding: 20, borderRadius: 12, backgroundColor: '#F2F4F7', gap: 6 },
-  emptyTitle: { fontWeight: '700' },
-  item: { padding: 16, borderWidth: 1, borderColor: '#EAECF0', borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between' },
-  itemInactive: { backgroundColor: '#F9FAFB' },
+  heading: { fontSize: 22, fontWeight: '600' },
+  subheading: { fontSize: 18, fontWeight: '600' },
+  form: { gap: 10, backgroundColor: colors.surfaceMuted, padding: 14, borderRadius: radius.card },
+  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, padding: 12 },
+  empty: { padding: 20, borderRadius: radius.card, backgroundColor: colors.surfaceMuted, gap: 6 },
+  emptyTitle: { fontWeight: '600' },
+  item: { padding: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, flexDirection: 'row', justifyContent: 'space-between' },
+  itemInactive: { backgroundColor: colors.surfaceMuted },
   itemMain: { flex: 1, paddingRight: 12 },
   itemSide: { alignItems: 'flex-end', gap: 6 },
   actions: { flexDirection: 'row', gap: 12 },
-  name: { fontSize: 16, fontWeight: '700' },
-  muted: { color: '#98A2B3' },
-  day: { color: '#667085', marginTop: 4 },
-  amount: { fontSize: 16, fontWeight: '700' },
-  action: { color: '#1D3557', fontSize: 12 },
-  delete: { color: '#BE3030', fontSize: 12 },
-  hint: { color: '#98A2B3', fontSize: 12 },
+  name: { fontSize: 16, fontWeight: '600' },
+  muted: { color: colors.textSubtle },
+  day: { color: colors.textMuted, marginTop: 4 },
+  amount: { fontSize: 16, fontWeight: '600' },
+  action: { color: colors.primary, fontSize: 12 },
+  delete: { color: colors.expense, fontSize: 12 },
+  hint: { color: colors.textSubtle, fontSize: 12 },
 });
