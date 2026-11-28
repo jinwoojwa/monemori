@@ -387,8 +387,19 @@ describe('listTransactions 필터', () => {
 
   it('카테고리로 거른다', async () => {
     const repo = await seed();
-    const list = await repo.listTransactions({ category: '식비' });
+    const list = await repo.listTransactions({ categories: ['식비'] });
     expect(list.map((t) => t.amount)).toEqual([1000, 4000]);
+  });
+
+  it('카테고리를 여러 개 주면 그중 하나라도 일치하는 내역을 돌려준다', async () => {
+    const repo = await seed();
+    const list = await repo.listTransactions({ categories: ['식비', '교통'] });
+    expect(list.map((t) => t.amount)).toEqual([2000, 1000, 4000]);
+  });
+
+  it('카테고리가 빈 배열이면 거르지 않는다', async () => {
+    const repo = await seed();
+    expect(await repo.listTransactions({ categories: [] })).toHaveLength(4);
   });
 
   it('월로 거른다', async () => {
@@ -399,13 +410,13 @@ describe('listTransactions 필터', () => {
 
   it('필터를 조합하면 모두 만족하는 내역만 돌려준다', async () => {
     const repo = await seed();
-    const list = await repo.listTransactions({ type: 'expense', category: '식비', month: '2026-11' });
+    const list = await repo.listTransactions({ type: 'expense', categories: ['식비'], month: '2026-11' });
     expect(list.map((t) => t.amount)).toEqual([1000]);
   });
 
   it('일치하는 내역이 없으면 빈 배열', async () => {
     const repo = await seed();
-    expect(await repo.listTransactions({ category: '없음' })).toEqual([]);
+    expect(await repo.listTransactions({ categories: ['없음'] })).toEqual([]);
   });
 });
 
@@ -416,6 +427,20 @@ describe('listTransactionCategories', () => {
       await repositories.addTransaction({ amount: 100, type: 'expense', category, occurredAt: '2026-11-01' });
     }
     expect(await repositories.listTransactionCategories()).toEqual(['교통', '식비']);
+  });
+});
+
+describe('listTransactionCategories 유형 필터', () => {
+  it('유형을 주면 그 유형의 내역에 쓰인 카테고리만 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '식비', occurredAt: '2026-11-01' });
+    await repositories.addTransaction({ amount: 100, type: 'income', category: '급여', occurredAt: '2026-11-01' });
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '기타', occurredAt: '2026-11-01' });
+    await repositories.addTransaction({ amount: 100, type: 'income', category: '기타', occurredAt: '2026-11-01' });
+
+    expect(await repositories.listTransactionCategories('expense')).toEqual(['기타', '식비']);
+    expect(await repositories.listTransactionCategories('income')).toEqual(['급여', '기타']);
+    expect(await repositories.listTransactionCategories()).toEqual(['급여', '기타', '식비']);
   });
 });
 

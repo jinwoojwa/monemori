@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { categoryIconKey, defaultCategories, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '@/constants/categories';
+import { categoryIconKey, defaultCategories, EXPENSE_CATEGORIES, INCOME_CATEGORIES, orderCategories } from '@/constants/categories';
 import { CATEGORY_ICON_XML } from '@/constants/categoryIconXml';
 import { NAV_ICON_XML } from '@/constants/navIconXml';
 
@@ -65,5 +65,23 @@ describe('생성된 탭 아이콘 파일', () => {
       const xml = readFileSync(join(dir, file), 'utf8').trim().replace(/\r?\n\s*/g, '').replaceAll('stroke="#5B4636"', 'stroke="currentColor"');
       expect(NAV_ICON_XML[file.replace(/\.svg$/, '') as keyof typeof NAV_ICON_XML]).toBe(xml);
     }
+  });
+});
+
+describe('orderCategories', () => {
+  it('기본 카테고리는 기본 목록 순서로 앞에, 직접 입력한 카테고리는 가나다순으로 뒤에 둔다', () => {
+    expect(orderCategories(['펫', '교통', '반려', '식비'], 'expense')).toEqual(['식비', '교통', '반려', '펫']);
+  });
+
+  it('유형을 주지 않으면 지출 목록 다음 수입 목록 순서이고 같은 이름(기타)은 한 번만 나온다', () => {
+    expect(orderCategories(['용돈', '기타', '급여', '식비'])).toEqual(['식비', '기타', '급여', '용돈']);
+  });
+
+  it('유형 목록에 없는 기본 이름(지출에 쓴 급여)은 직접 입력한 것으로 보고 뒤에 둔다', () => {
+    expect(orderCategories(['급여', '식비'], 'expense')).toEqual(['식비', '급여']);
+  });
+
+  it('비어 있으면 빈 목록이다', () => {
+    expect(orderCategories([])).toEqual([]);
   });
 });
