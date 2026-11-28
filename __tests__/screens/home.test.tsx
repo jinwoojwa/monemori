@@ -78,6 +78,20 @@ describe('홈 화면', () => {
     expect(screen.queryByText('카테고리2')).toBeNull();
   });
 
+  it('최근 내역에 카테고리 아이콘을 붙이고, 기본 목록에 없는 카테고리는 이니셜 배지를 붙인다', async () => {
+    const month = currentMonth();
+    await addTransaction({ amount: 8000, type: 'expense', category: '식비', occurredAt: `${month}-02` });
+    await addTransaction({ amount: 3000000, type: 'income', category: '급여', occurredAt: `${month}-03` });
+    await addTransaction({ amount: 30000, type: 'expense', category: '펫', occurredAt: `${month}-04` });
+    await render(<HomeScreen />);
+    const hidden = { includeHiddenElements: true };
+
+    await screen.findByText('펫');
+    expect(screen.getByTestId('category-icon-expense_food', hidden)).toBeTruthy();
+    expect(screen.getByTestId('category-icon-income_salary', hidden)).toBeTruthy();
+    expect(screen.getAllByTestId('category-badge', hidden)).toHaveLength(1);
+  });
+
   it('내역이 없으면 안내 문구를 보여준다', async () => {
     await render(<HomeScreen />);
 

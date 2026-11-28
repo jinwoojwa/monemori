@@ -130,11 +130,11 @@ describe('리포트 화면', () => {
     await render(<ReportsScreen />);
 
     await fireEvent.press(await screen.findByText('샘플 데이터 넣기'));
-    expect(await screen.findByText('경조사')).toBeTruthy();
+    expect(await screen.findByText('경조사·선물')).toBeTruthy();
     expect(alert).toHaveBeenCalledWith('샘플 데이터 추가', expect.stringContaining('구독 2건'));
 
     await fireEvent.press(screen.getByText('샘플 데이터 지우기'));
-    await waitFor(() => expect(screen.queryByText('경조사')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('경조사·선물')).toBeNull());
     expect(screen.getByText('식비')).toBeTruthy();
     alert.mockRestore();
   });

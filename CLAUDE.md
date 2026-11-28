@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Monity 프로젝트 규칙
+# 머니모리(monemori) 프로젝트 규칙
 
 개인 입력형 가계부 앱 (Expo + expo-sqlite, 서버 없음). 상세 규칙은 `docs/`에 있으며 작업 전에 관련 문서를 읽는다.
 

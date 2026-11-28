@@ -6,7 +6,8 @@
 | ----------------- | ------------------------------------------------------------------------------------ |
 | `src/app/`        | Expo Router 라우트 전용. 화면과 `_layout.tsx`만 둔다. 비라우트 코드 금지             |
 | `src/app/(tabs)/` | 탭 화면: 홈(`index`), 내역(`transactions`), 구독(`subscriptions`), 리포트(`reports`) |
-| `constants/`      | 디자인 토큰(`theme.ts`: 색상·모서리). 색상은 하드코딩하지 않고 여기서 가져온다 |
+| `constants/`      | 디자인 토큰(`theme.ts`), 기본 카테고리(`categories.ts`), 카테고리 아이콘 SVG 묶음(`categoryIconXml.ts`, 자동 생성) |
+| `assets/category-icons/` | 카테고리 아이콘 SVG 원본. 바꾸면 `npm run build:icons`로 `constants/categoryIconXml.ts`를 다시 생성한다 |
 | `components/`     | 재사용 UI 컴포넌트 (`Screen`, `Money` 등)                                            |
 | `lib/`            | 비UI 로직. `database.ts`(연결·마이그레이션), `repositories.ts`(쿼리)                 |
 | `types/`          | 도메인 타입 (`domain.ts`)                                                            |
@@ -32,3 +33,9 @@
 - 새 버전은 `if (currentVersion < N)` 블록으로 추가하며 `BEGIN`/`COMMIT` 트랜잭션 안에서 `user_version`을 올린다.
 - 이미 배포된 마이그레이션 블록은 수정하지 않는다. 변경은 새 버전으로 추가한다.
 - 마이그레이션을 추가하면 반드시 테스트를 함께 추가한다.
+
+## 카테고리
+
+- 기본 카테고리는 `constants/categories.ts`에 있다. 지출 13개(식비, 카페·간식, 교통, 주거·공과금, 통신, 쇼핑, 생활용품, 건강·의료, 문화·여가, 교육, 경조사·선물, 구독, 기타), 수입 6개(급여, 부수입, 용돈, 금융수익, 환급·정산, 기타).
+- 내역의 `category`는 이름 텍스트다. 기본 목록에 없는 카테고리(직접 입력)도 저장할 수 있다.
+- 아이콘은 `CategoryIcon`이 이름으로 찾아 SVG를 그리고, 기본 목록에 없으면 첫 글자 이니셜 배지를 그린다. `기타`는 수입·지출이 같은 아이콘(`other`)을 쓴다.

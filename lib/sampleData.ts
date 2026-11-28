@@ -9,6 +9,7 @@ export const SAMPLE_BUDGET = 1_000_000;
 
 type SampleTransaction = { day: number; type: TransactionType; category: string; amount: number; label: string };
 
+// 카테고리는 기본 목록의 이름을 쓰고, '여행'만 직접 입력 카테고리(이니셜 배지) 예시로 둔다.
 // 이번 달: 지출 695,150원 + 구독 31,900원 → 예산 100만 원의 약 73%
 const THIS_MONTH: SampleTransaction[] = [
   { day: 1, type: 'income', category: '급여', amount: 3_000_000, label: '월급' },
@@ -16,16 +17,16 @@ const THIS_MONTH: SampleTransaction[] = [
   { day: 1, type: 'expense', category: '통신', amount: 55_000, label: '휴대폰 요금' },
   { day: 2, type: 'expense', category: '식비', amount: 12_000, label: '점심' },
   { day: 3, type: 'expense', category: '교통', amount: 1_450, label: '지하철' },
-  { day: 4, type: 'expense', category: '카페', amount: 4_800, label: '아메리카노' },
+  { day: 4, type: 'expense', category: '카페·간식', amount: 4_800, label: '아메리카노' },
   { day: 5, type: 'expense', category: '식비', amount: 23_000, label: '저녁 약속' },
   { day: 6, type: 'expense', category: '쇼핑', amount: 89_000, label: '신발' },
-  { day: 7, type: 'expense', category: '생활', amount: 52_000, label: '생필품' },
+  { day: 7, type: 'expense', category: '생활용품', amount: 52_000, label: '생필품' },
   { day: 8, type: 'expense', category: '교통', amount: 1_450, label: '지하철' },
-  { day: 9, type: 'expense', category: '문화', amount: 28_000, label: '영화·전시' },
+  { day: 9, type: 'expense', category: '문화·여가', amount: 28_000, label: '영화·전시' },
   { day: 10, type: 'expense', category: '식비', amount: 8_500, label: '점심' },
-  { day: 11, type: 'expense', category: '경조사', amount: 100_000, label: '축의금' },
-  { day: 12, type: 'expense', category: '카페', amount: 5_500, label: '라떼' },
-  { day: 13, type: 'expense', category: '의료', amount: 18_000, label: '병원' },
+  { day: 11, type: 'expense', category: '경조사·선물', amount: 100_000, label: '축의금' },
+  { day: 12, type: 'expense', category: '카페·간식', amount: 5_500, label: '라떼' },
+  { day: 13, type: 'expense', category: '건강·의료', amount: 18_000, label: '병원' },
   { day: 14, type: 'expense', category: '여행', amount: 200_000, label: '숙소 예약' },
   { day: 15, type: 'expense', category: '식비', amount: 35_000, label: '장보기' },
   { day: 16, type: 'expense', category: '교통', amount: 1_450, label: '지하철' },

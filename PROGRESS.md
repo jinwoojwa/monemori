@@ -3,12 +3,19 @@
 ## 현재 상태
 
 - 초기 스켈레톤(탭 4개, SQLite 스키마 v1, repository 계층)에 하네스 기반을 도입했다.
-- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 146개. CI(`verify`)도 통과.
-- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F009(홈 월 요약·예산 도넛), F010(개발용 샘플 데이터), F011(홈 디자인 개편·모카 테마), F007(Git·GitHub 운영 체계).
+- 검증: `scripts/verify.sh` (tsc → lint → jest) 통과. 테스트 172개. CI(`verify`)도 통과.
+- 완료: F001(하네스), F002(내역 입력·수정·삭제·필터), F003(구독 CRUD), F004(리포트 고도화), F006(가드레일 훅), F009(홈 월 요약·예산 도넛), F010(개발용 샘플 데이터), F011(홈 디자인 개편·모카 테마), F012(기본 카테고리와 아이콘), F014(앱 이름·앱 아이콘), F007(Git·GitHub 운영 체계).
 - 대기: F005(배포), F008(구독 알림, F003에서 분리, 가장 마지막에 구현).
-- 저장소: `jinwoojwa/monity` (private, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
+- 저장소: `jinwoojwa/monemori` (private; 2026-11-28 monity에서 이름 변경, 원격 HTTPS + gh 인증). `main`에 직접 push하지 않고 PR로 머지한다.
 
 ## 세션 로그
+
+### 2026-11-28 (카테고리)
+
+- F012: 기본 카테고리 확정(지출 13, 수입 6)과 제공받은 SVG 아이콘 18개 도입. `assets/category-icons/*.svg` → `npm run build:icons` → `constants/categoryIconXml.ts`(자동 생성, 원본과 일치하는지 테스트가 검사). `CategoryIcon`은 기본 카테고리면 SVG(`SvgXml`), 아니면 이니셜 배지(1단계 결정). 홈 최근 내역·내역 목록·리포트 카테고리 집계에 아이콘을 붙이고(홈·내역은 점 대신 아이콘), 내역 입력 폼에 유형별 기본 카테고리 칩 추가(직접 입력도 유지). 샘플 데이터 카테고리를 기본 이름에 맞추고 '여행'만 직접 입력 예시로 둠. 테스트 172개.
+- 앱 이름을 `monemori`/`머니모리`("Remember every little spend.")로 변경하고 `monity` 표기를 모두 제거: `app.json`의 name·slug·scheme(`monemori`), `package.json` name, README 제목·태그라인, `CLAUDE.md` 제목, 로고 접근성 라벨, CSV 내보내기 파일명(`monemori-*.csv`), DB 파일명(`monemori.db`), 저장소 이름(사용자가 GitHub에서 변경, 로컬 원격 URL 갱신). **DB 파일명이 바뀌어 기존 기기에 쌓인 데이터는 새 DB로 이어지지 않는다**(개발 단계 데이터라 버림, 이전 파일 `monity.db`는 기기에 남음). slug가 바뀌어 EAS 프로젝트 연결은 새로 해야 할 수 있다.
+- 앱 아이콘 적용: 받은 `따뜻한 책과 하트 아이콘.png`(1254px, 흰 여백·둥근 모서리 포함)를 그대로 쓰면 iOS 아이콘에 흰 모서리가 보여서, 모카 사각형 안쪽을 잘라 모카 그라디언트 배경 위에 글리프를 다시 배치해 `assets/icon.png`(1024), `android-icon-foreground.png`(적응형 안전 영역 반영, 글리프 약 81% 배율), `android-icon-monochrome.png`(흰 실루엣), `favicon.png`(196)를 만듦. `app.json`은 적응형 배경을 단색 `#5F4336`으로 바꾸고 `backgroundImage`·`android-icon-background.png`는 제거. 홈 헤더 왼쪽 로고를 `M` 자리표시자에서 이 아이콘 이미지로 교체. 스플래시(`splash-icon.png`)는 이번에 건드리지 않음(템플릿 그대로). 원본 PNG는 데스크탑에 남아 있고 저장소에는 가공본만 둠.
+- 다음: F013 사용자 카테고리 관리(추가·삭제), 아이콘 선택은 2단계. 앞서 논의한 결정(이름 변경 제외, 삭제해도 과거 내역 유지, 구독 카테고리 연동)은 미확정 항목 확인 필요.
 
 ### 2026-11-28
 

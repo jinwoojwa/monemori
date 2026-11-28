@@ -1,4 +1,6 @@
-# Monity
+# 머니모리 (monemori)
+
+> Remember every little spend.
 
 개인 입력형 가계부 앱입니다. 계좌 연동이나 서버 없이 기기 내 SQLite에 수입·지출과 구독 데이터를 저장합니다.
 
