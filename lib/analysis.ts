@@ -170,3 +170,69 @@ export function buildDailyFlow(days: readonly DayExpense[], month: string, today
     max: Math.max(peak?.value ?? 0, 1),
   };
 }
+
+/** 카테고리 도넛·목록의 한 칸. 상위 카테고리 하나이거나, 나머지를 묶은 "그 외"다. */
+export type CategorySlice = {
+  /** 카테고리 이름. 묶음이면 "그 외". */
+  name: string;
+  /** 나머지를 묶은 칸이면 true. */
+  isOther: boolean;
+  /** 묶음에 들어간 카테고리 수(일반 칸은 1). */
+  categoryCount: number;
+  total: number;
+  count: number;
+  /** 전체 지출 중 이 칸의 비율(%, 모든 칸의 합이 100). */
+  percent: number;
+  /** 이 칸 지출 중 아쉬웠던(만족도 1) 금액. */
+  regretTotal: number;
+  /** 이 칸 지출 중 아쉬운 지출의 비율(%, 반올림). 아쉬운 지출이 없으면 0. */
+  regretPercent: number;
+};
+
+export type CategorySummary = {
+  total: number;
+  /** 지출이 있는 카테고리 수. */
+  categoryCount: number;
+  /** 금액이 큰 순서의 칸. 상위 `limit`개와, 넘치면 마지막에 "그 외". */
+  slices: CategorySlice[];
+};
+
+export const CATEGORY_TOP_COUNT = 5;
+
+/**
+ * 한 달 지출의 카테고리별 비중. 같은 카테고리는 만족도와 상관없이 합치고 금액(같으면 건수, 이름순)이 큰 순으로 정렬한다.
+ * 상위 5개만 따로 보이고 나머지는 "그 외"로 묶는다(6개째 하나만 남으면 묶지 않고 그대로 보인다).
+ */
+export function summarizeCategories(rows: readonly SatisfactionRow[], limit = CATEGORY_TOP_COUNT): CategorySummary {
+  const byCategory = new Map<string, { total: number; count: number; regretTotal: number }>();
+  for (const row of rows) {
+    const current = byCategory.get(row.category) ?? { total: 0, count: 0, regretTotal: 0 };
+    byCategory.set(row.category, {
+      total: current.total + row.total,
+      count: current.count + row.count,
+      regretTotal: current.regretTotal + (row.satisfaction === 1 ? row.total : 0),
+    });
+  }
+  const sorted = [...byCategory.entries()]
+    .map(([name, value]) => ({ name, ...value }))
+    .filter((c) => c.total > 0)
+    .sort((a, b) => b.total - a.total || b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+
+  const grandTotal = sorted.reduce((n, c) => n + c.total, 0);
+  const keep = sorted.length > limit + 1 ? limit : sorted.length;
+  const rest = sorted.slice(keep);
+  const entries = sorted.slice(0, keep).map((c) => ({ ...c, isOther: false, categoryCount: 1 }));
+  if (rest.length > 0) {
+    entries.push({
+      name: '그 외',
+      isOther: true,
+      categoryCount: rest.length,
+      total: rest.reduce((n, c) => n + c.total, 0),
+      count: rest.reduce((n, c) => n + c.count, 0),
+      regretTotal: rest.reduce((n, c) => n + c.regretTotal, 0),
+    });
+  }
+  const percents = distributePercents(entries.map((e) => e.total));
+  const slices = entries.map((e, i) => ({ ...e, percent: percents[i], regretPercent: Math.round((e.regretTotal / e.total) * 100) }));
+  return { total: grandTotal, categoryCount: sorted.length, slices };
+}

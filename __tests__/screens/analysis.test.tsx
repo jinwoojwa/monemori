@@ -381,4 +381,84 @@ describe('분석 화면', () => {
       expect(card.getByText('5일 · 31만')).toBeTruthy();
     });
   });
+  describe('카테고리 카드', () => {
+    const categoryCard = async () => within(await screen.findByTestId('analysis-category'));
+    const hidden = { includeHiddenElements: true };
+
+    it('카테고리별 비율과 금액을 큰 순서대로 보여주고 도넛 가운데에 1위를 적는다', async () => {
+      await expense(60000, '2026-11-02', '식비');
+      await expense(30000, '2026-11-03', '교통');
+      await expense(10000, '2026-11-04', '쇼핑');
+      await render(<AnalysisScreen />);
+
+      const card = await categoryCard();
+      expect(await card.findByText('카테고리')).toBeTruthy();
+      expect(card.getByText('3개 카테고리')).toBeTruthy();
+      expect(card.getByTestId('category-donut-top').props.children).toBe('식비');
+      expect(within(card.getByTestId('category-row-식비')).getByText('60,000원')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-식비')).getByText('60%')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-교통')).getByText('30%')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-쇼핑')).getByText('10%')).toBeTruthy();
+      expect(card.getByTestId('donut-segment-0', hidden)).toBeTruthy();
+      expect(card.getByTestId('donut-segment-2', hidden)).toBeTruthy();
+    });
+
+    it('상위 5개 뒤의 카테고리는 "그 외"로 묶는다', async () => {
+      const categories = ['식비', '교통', '쇼핑', '통신', '교육', '구독', '기타'];
+      for (const [i, category] of categories.entries()) await expense((categories.length - i) * 10000, '2026-11-05', category);
+      await render(<AnalysisScreen />);
+
+      const card = await categoryCard();
+      expect(await card.findByText('7개 카테고리')).toBeTruthy();
+      expect(card.getByText('그 외 2개')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-그 외')).getByText('30,000원')).toBeTruthy();
+      expect(card.queryByTestId('category-row-구독')).toBeNull();
+      expect(card.queryByTestId('category-row-기타')).toBeNull();
+    });
+
+    it('아쉬운 지출이 있는 카테고리에만 아쉬운 지출 비중을 보여준다', async () => {
+      await expense(20000, '2026-11-02', '쇼핑', 1);
+      await expense(80000, '2026-11-03', '쇼핑', 3);
+      await expense(50000, '2026-11-04', '식비', 3);
+      await render(<AnalysisScreen />);
+
+      const card = await categoryCard();
+      expect(await card.findByTestId('category-regret-쇼핑')).toBeTruthy();
+      expect(within(card.getByTestId('category-row-쇼핑')).getByText('아쉬운 지출 20%')).toBeTruthy();
+      expect(card.queryByTestId('category-regret-식비')).toBeNull();
+    });
+
+    it('수입과 고정지출은 포함하지 않는다', async () => {
+      await expense(10000, '2026-11-02', '식비');
+      await addTransaction({ amount: 999999, type: 'income', category: '급여', occurredAt: '2026-11-02' });
+      await addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5 });
+      await render(<AnalysisScreen />);
+
+      const card = await categoryCard();
+      expect(await card.findByText('1개 카테고리')).toBeTruthy();
+      expect(card.queryByTestId('category-row-급여')).toBeNull();
+      expect(card.queryByText(/넷플릭스|구독/)).toBeNull();
+    });
+
+    it('이 달에 지출이 없으면 카드를 보여주지 않는다', async () => {
+      await expense(10000, '2026-10-02', '식비');
+      await render(<AnalysisScreen />);
+      await screen.findByText('이 달에는 지출 내역이 없어요.');
+
+      expect(screen.queryByTestId('analysis-category')).toBeNull();
+    });
+
+    it('월을 바꾸면 그 달 기준으로 바뀐다', async () => {
+      await expense(10000, '2026-11-02', '식비');
+      await expense(40000, '2026-10-05', '교통');
+      await render(<AnalysisScreen />);
+      await screen.findByTestId('analysis-category');
+
+      await fireEvent.press(screen.getByLabelText('이전 달'));
+
+      const card = await categoryCard();
+      expect(await card.findByTestId('category-row-교통')).toBeTruthy();
+      expect(card.queryByTestId('category-row-식비')).toBeNull();
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { buildDailyFlow, distributePercents, formatFlowTick, summarizeExpenses, summarizeSatisfaction } from '@/lib/analysis';
+import { buildDailyFlow, distributePercents, formatFlowTick, summarizeCategories, summarizeExpenses, summarizeSatisfaction } from '@/lib/analysis';
 import type { DayExpense, SatisfactionRow } from '@/types/domain';
 
 const day = (d: number, total: number, count = 1): DayExpense => ({ day: d, total, count });
@@ -244,5 +244,63 @@ describe('formatFlowTick', () => {
     expect(formatFlowTick('2026-11', 10)).toBe('11/10');
     expect(formatFlowTick('2026-09', 20)).toBe('9/20');
     expect(formatFlowTick('2027-01', 31)).toBe('1/31');
+  });
+});
+
+describe('summarizeCategories', () => {
+  const row = (category: string, total: number, satisfaction: SatisfactionRow['satisfaction'] = null, count = 1): SatisfactionRow => ({ satisfaction, category, total, count });
+
+  it('같은 카테고리는 만족도와 상관없이 합쳐 금액이 큰 순으로 정렬한다', () => {
+    const summary = summarizeCategories([row('식비', 10000, 3), row('교통', 30000), row('식비', 30000, 1, 2)]);
+
+    expect(summary.total).toBe(70000);
+    expect(summary.categoryCount).toBe(2);
+    expect(summary.slices.map((s) => [s.name, s.total, s.count, s.percent])).toEqual([
+      ['식비', 40000, 3, 57],
+      ['교통', 30000, 1, 43],
+    ]);
+  });
+
+  it('카테고리 지출 중 아쉬운 지출의 비중을 반올림해서 구한다', () => {
+    const summary = summarizeCategories([row('쇼핑', 20000, 1), row('쇼핑', 60000, 3), row('쇼핑', 20000), row('식비', 5000, 3)]);
+
+    expect(summary.slices[0]).toMatchObject({ name: '쇼핑', regretTotal: 20000, regretPercent: 20 });
+    expect(summary.slices[1]).toMatchObject({ name: '식비', regretTotal: 0, regretPercent: 0 });
+  });
+
+  it('상위 5개만 따로 보이고 나머지는 "그 외"로 묶는다', () => {
+    const names = ['가', '나', '다', '라', '마', '바', '사', '아'];
+    const rows = names.map((name, i) => row(name, (names.length - i) * 1000, i === 7 ? 1 : null));
+    const summary = summarizeCategories(rows);
+
+    expect(summary.categoryCount).toBe(8);
+    expect(summary.slices.map((s) => s.name)).toEqual(['가', '나', '다', '라', '마', '그 외']);
+    // 바 3,000 + 사 2,000 + 아 1,000, 이 중 아(1,000)가 아쉬운 지출
+    expect(summary.slices[5]).toMatchObject({ isOther: true, categoryCount: 3, total: 6000, count: 3, regretTotal: 1000, regretPercent: 17 });
+    expect(summary.slices.reduce((n, s) => n + s.percent, 0)).toBe(100);
+  });
+
+  it('6번째 카테고리 하나만 남으면 묶지 않고 그대로 보여준다', () => {
+    const names = ['가', '나', '다', '라', '마', '바'];
+    const summary = summarizeCategories(names.map((name, i) => row(name, (names.length - i) * 1000)));
+
+    expect(summary.slices.map((s) => s.name)).toEqual(names);
+    expect(summary.slices.some((s) => s.isOther)).toBe(false);
+  });
+
+  it('금액이 같으면 건수, 이름순으로 정렬한다', () => {
+    const summary = summarizeCategories([row('나', 1000), row('가', 1000), row('다', 1000, null, 3)]);
+
+    expect(summary.slices.map((s) => s.name)).toEqual(['다', '가', '나']);
+  });
+
+  it('비율의 합은 항상 100이다', () => {
+    const summary = summarizeCategories([row('가', 1), row('나', 1), row('다', 1)]);
+
+    expect(summary.slices.reduce((n, s) => n + s.percent, 0)).toBe(100);
+  });
+
+  it('지출이 없으면 빈 요약이다', () => {
+    expect(summarizeCategories([])).toEqual({ total: 0, categoryCount: 0, slices: [] });
   });
 });

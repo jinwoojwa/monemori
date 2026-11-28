@@ -24,6 +24,9 @@ export const colors = {
 
   /** 차트: 지출은 모카(primary), 수입은 연한 샌드 */
   chartIncome: '#D9C7AE',
+  /** 카테고리 도넛: 모카 계열 명도 5단계(진한 순). 그 밖의 카테고리는 회색(chartCategoryOther)으로 묶는다. */
+  chartCategory: ['#5B4636', '#7D6451', '#9E8470', '#BFA891', '#DCCDB9'],
+  chartCategoryOther: '#CFCAC3',
 
 } as const;
 

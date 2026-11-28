@@ -2,24 +2,26 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Money, money } from '@/components/Money';
+import { CategoryCard } from '@/components/CategoryCard';
 import { MonthBar } from '@/components/MonthBar';
 import { SatisfactionCard } from '@/components/SatisfactionCard';
 import { Screen } from '@/components/Screen';
 import { SpendingFlowChart } from '@/components/SpendingFlowChart';
 import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
-import { buildDailyFlow, summarizeExpenses, summarizeSatisfaction, type DailyFlow, type ExpenseSummary, type SatisfactionSummary } from '@/lib/analysis';
+import { buildDailyFlow, summarizeCategories, summarizeExpenses, summarizeSatisfaction, type CategorySummary, type DailyFlow, type ExpenseSummary, type SatisfactionSummary } from '@/lib/analysis';
 import { currentMonth, shiftMonth } from '@/lib/month';
 import { listTransactionMonths, monthlyExpenseDays, monthlySatisfactionRows, monthlySummary } from '@/lib/repositories';
 
 /**
- * 분석 탭: 소비 습관을 해석해 보여 주는 화면(리포트는 숫자 요약·기록). 지금은 이번 달 요약, 만족도, 지출 흐름(일별 꺾은선)이 있고,
- * 카테고리·패턴 분석이 이어서 붙는다. 지출은 내역(기록) 기준이며 고정지출은 따로 한 줄로 보여 준다.
+ * 분석 탭: 소비 습관을 해석해 보여 주는 화면(리포트는 숫자 요약·기록). 지금은 이번 달 요약, 만족도, 지출 흐름(일별 꺾은선), 카테고리(도넛과 TOP 5)가 있고,
+ * 패턴 분석이 이어서 붙는다. 지출은 내역(기록) 기준이며 고정지출은 따로 한 줄로 보여 준다.
  */
 export default function AnalysisScreen() {
   const [month, setMonth] = useState(currentMonth);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [satisfaction, setSatisfaction] = useState<SatisfactionSummary | null>(null);
+  const [categories, setCategories] = useState<CategorySummary | null>(null);
   const [flow, setFlow] = useState<DailyFlow | null>(null);
   const [fixedTotal, setFixedTotal] = useState(0);
   const [markedMonths, setMarkedMonths] = useState<string[]>([]);
@@ -28,6 +30,7 @@ export default function AnalysisScreen() {
     Promise.all([monthlyExpenseDays(month), monthlyExpenseDays(shiftMonth(month, -1)), monthlySummary(month), monthlySatisfactionRows(month)]).then(([current, previous, monthly, rows]) => {
       setSummary(summarizeExpenses(current, previous, month));
       setSatisfaction(summarizeSatisfaction(rows));
+      setCategories(summarizeCategories(rows));
       setFlow(buildDailyFlow(current, month));
       setFixedTotal(monthly.subscriptionExpense);
     });
@@ -43,6 +46,8 @@ export default function AnalysisScreen() {
       {summary && summary.count > 0 && satisfaction && <SatisfactionCard summary={satisfaction} />}
       {/* 날짜마다 그날 얼마를 썼는지 보는 일별 꺾은선(하루 평균 점선과 가장 많이 쓴 날 강조). 이 달에 지출이 있을 때만 보여 준다. */}
       {summary && summary.count > 0 && flow && <SpendingFlowChart flow={flow} />}
+      {/* 카테고리별 비중 도넛과 TOP 5(아쉬운 지출 비중 포함). 이 달에 지출이 있을 때만 보여 준다. */}
+      {summary && summary.count > 0 && categories && <CategoryCard summary={categories} />}
     </Screen>
   );
 }
