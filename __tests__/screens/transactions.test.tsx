@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { Alert, StyleSheet } from 'react-native';
 import TransactionsScreen from '@/src/app/(tabs)/transactions';
 import { initializeDatabase } from '@/lib/database';
-import { currentMonth, shiftMonth } from '@/lib/month';
+import { currentMonth, shiftMonth, yearOf } from '@/lib/month';
 import { addTransaction, listTransactions } from '@/lib/repositories';
 import { clearAllTables } from '@/lib/testing/resetTables';
 
@@ -196,6 +196,37 @@ describe('내역 화면', () => {
 
     await fireEvent.press(screen.getByLabelText('다음 달'));
     expect(await screen.findByText(`${month}-03`)).toBeTruthy();
+  });
+
+  it('월 제목을 누르면 월 선택 시트가 열리고, 이전 달을 고르면 그 달 내역이 보이며 기록이 있는 달에 점이 표시된다', async () => {
+    const previous = shiftMonth(month, -1);
+    await addTransaction({ amount: 5000, type: 'expense', category: '교통', occurredAt: `${month}-03` });
+    await addTransaction({ amount: 7000, type: 'expense', category: '식비', occurredAt: `${previous}-20` });
+    await render(<TransactionsScreen />);
+    await screen.findByText(`${month}-03`);
+    expect(screen.queryByTestId('month-picker')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('월 선택 열기'));
+    expect(screen.getByTestId('month-picker')).toBeTruthy();
+    expect(screen.getByTestId(`month-dot-${month}`)).toBeTruthy();
+
+    // 이전 달이 다른 연도(1월)이면 연도를 먼저 넘긴다.
+    if (yearOf(previous) !== yearOf(month)) await fireEvent.press(screen.getByLabelText('이전 연도'));
+    await fireEvent.press(screen.getByLabelText(`${yearOf(previous)}년 ${Number(previous.slice(5))}월`));
+
+    expect(await screen.findByText(`${previous}-20`)).toBeTruthy();
+    expect(screen.queryByText(`${month}-03`)).toBeNull();
+    expect(screen.getByText(`${previous.replace('-', '년 ')}월`)).toBeTruthy();
+    expect(screen.queryByTestId('month-picker')).toBeNull();
+  });
+
+  it('월 제목 아래에 눌러서 고를 수 있다는 은은한 선이 글자와 간격을 두고 있다', async () => {
+    await render(<TransactionsScreen />);
+
+    const style = StyleSheet.flatten(screen.getByLabelText('월 선택 열기').props.style);
+
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.paddingBottom).toBeGreaterThan(0);
   });
 
   it('이번 달에서는 다음 달로 이동할 수 없다', async () => {

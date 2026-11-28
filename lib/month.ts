@@ -18,3 +18,13 @@ export function shiftMonth(month: string, delta: number): string {
 export function isFutureMonth(month: string, date: Date = new Date()): boolean {
   return month > currentMonth(date);
 }
+
+/** YYYY-MM에서 연도(숫자). */
+export function yearOf(month: string): number {
+  return Number(month.slice(0, 4));
+}
+
+/** 연도와 월(1~12)로 YYYY-MM을 만든다. */
+export function toMonth(year: number, monthNumber: number): string {
+  return `${String(year).padStart(4, '0')}-${String(monthNumber).padStart(2, '0')}`;
+}

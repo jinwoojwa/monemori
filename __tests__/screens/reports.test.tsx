@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
 import { initializeDatabase } from '@/lib/database';
-import { currentMonth, shiftMonth } from '@/lib/month';
+import { currentMonth, shiftMonth, yearOf } from '@/lib/month';
 import { addSubscription, addTransaction, getMonthlyBudget, setMonthlyBudget } from '@/lib/repositories';
 import { clearAllTables } from '@/lib/testing/resetTables';
 
@@ -45,6 +45,32 @@ describe('리포트 화면', () => {
 
     await fireEvent.press(screen.getByText('이번 달로 이동'));
     expect(await screen.findByText(title(month))).toBeTruthy();
+  });
+
+  it('제목을 누르면 월 선택 시트가 열리고, 이전 달을 고르면 그 달 리포트로 바뀐다', async () => {
+    const month = currentMonth();
+    const previous = shiftMonth(month, -1);
+    await addTransaction({ amount: 5000, type: 'expense', category: '식비', occurredAt: `${previous}-10` });
+    await render(<ReportsScreen />);
+    expect(screen.queryByTestId('month-picker')).toBeNull();
+
+    await fireEvent.press(await screen.findByLabelText('월 선택 열기'));
+    expect(screen.getByTestId('month-picker')).toBeTruthy();
+    if (yearOf(previous) !== yearOf(month)) await fireEvent.press(screen.getByLabelText('이전 연도'));
+    expect(screen.getByTestId(`month-dot-${previous}`)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(`${yearOf(previous)}년 ${Number(previous.slice(5))}월`));
+
+    expect(await screen.findByText(title(previous))).toBeTruthy();
+    expect(screen.queryByTestId('month-picker')).toBeNull();
+  });
+
+  it('월 제목 아래에 눌러서 고를 수 있다는 은은한 선이 글자와 간격을 두고 있다', async () => {
+    await render(<ReportsScreen />);
+
+    const style = StyleSheet.flatten((await screen.findByLabelText('월 선택 열기')).props.style);
+
+    expect(style.borderBottomWidth).toBeGreaterThan(0);
+    expect(style.paddingBottom).toBeGreaterThan(0);
   });
 
   it('이번 달에서는 다음 달로 이동할 수 없다', async () => {

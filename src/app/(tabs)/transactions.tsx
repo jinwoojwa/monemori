@@ -2,13 +2,14 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { MonthPickerModal } from '@/components/MonthPickerModal';
 import { money } from '@/components/Money';
 import { Screen } from '@/components/Screen';
 import { confirmDeleteTransaction, TransactionFormModal } from '@/components/TransactionFormModal';
 import { orderCategories } from '@/constants/categories';
 import { colors, radius } from '@/constants/theme';
 import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
-import { listTransactionCategories, listTransactions } from '@/lib/repositories';
+import { listTransactionCategories, listTransactionMonths, listTransactions } from '@/lib/repositories';
 import type { Transaction, TransactionType } from '@/types/domain';
 
 type TypeFilter = TransactionType | 'all';
@@ -33,6 +34,8 @@ export default function TransactionsScreen() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   // 월 필터: 기본은 이번 달
   const [month, setMonth] = useState(currentMonth);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [markedMonths, setMarkedMonths] = useState<string[]>([]);
 
   const load = useCallback(() => {
     listTransactions({
@@ -42,6 +45,7 @@ export default function TransactionsScreen() {
     }).then(setItems);
     // 카테고리 칩은 내역에 쓰인 것만, 유형 필터가 있으면 그 유형 것만 보여준다.
     listTransactionCategories(typeFilter === 'all' ? undefined : typeFilter).then(setCategories);
+    listTransactionMonths().then(setMarkedMonths);
   }, [typeFilter, selectedCategories, month]);
   useFocusEffect(load);
 
@@ -74,7 +78,9 @@ export default function TransactionsScreen() {
           <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={12} accessibilityLabel="이전 달">
             <Text style={styles.arrow}>‹</Text>
           </Pressable>
-          <Text style={styles.monthTitle}>{month.replace('-', '년 ')}월</Text>
+          <Pressable onPress={() => setPickerOpen(true)} style={styles.monthTitleButton} accessibilityRole="button" accessibilityLabel="월 선택 열기">
+            <Text style={styles.monthTitle}>{month.replace('-', '년 ')}월</Text>
+          </Pressable>
           <Pressable onPress={() => setMonth(shiftMonth(month, 1))} disabled={!canGoNext} hitSlop={12} accessibilityLabel="다음 달">
             <Text style={[styles.arrow, !canGoNext && styles.arrowDisabled]}>›</Text>
           </Pressable>
@@ -117,6 +123,7 @@ export default function TransactionsScreen() {
         <Text style={styles.fabText}>+</Text>
       </Pressable>
 
+      <MonthPickerModal visible={pickerOpen} selected={month} markedMonths={markedMonths} onSelect={setMonth} onClose={() => setPickerOpen(false)} />
       <TransactionFormModal visible={formOpen} editing={editing} onClose={() => setFormOpen(false)} onChanged={load} />
     </View>
   );
@@ -133,6 +140,8 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 const styles = StyleSheet.create({
   root: { flex: 1 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // 눌러서 월을 고를 수 있다는 단서로 제목 아래에 은은한 선을 둔다. 글자 밑줄은 간격을 조절할 수 없어 아래 테두리로 그린다.
+  monthTitleButton: { flexDirection: 'row', alignItems: 'center', paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
   monthTitle: { fontSize: 20, fontWeight: '600', color: colors.text },
   arrow: { fontSize: 30, paddingHorizontal: 4, color: colors.primary },
   arrowDisabled: { color: colors.borderStrong },

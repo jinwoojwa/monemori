@@ -60,6 +60,15 @@ export async function listTransactionsForExport(month?: string) {
   return rows.map(toTransaction);
 }
 
+/** 내역이 한 건이라도 있는 월(YYYY-MM)을 최신순으로. 월 선택 시트에서 기록이 있는 달을 표시하는 데 쓴다. */
+export async function listTransactionMonths() {
+  const database = await getDatabase();
+  const rows = await database.getAllAsync<{ month: string }>(
+    'SELECT DISTINCT substr(occurred_at, 1, 7) AS month FROM transactions ORDER BY month DESC',
+  );
+  return rows.map((row) => row.month);
+}
+
 export function listRecentTransactions(limit = 20) {
   return listTransactions({ limit });
 }

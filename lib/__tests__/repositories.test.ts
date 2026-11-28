@@ -444,6 +444,24 @@ describe('listTransactionCategories 유형 필터', () => {
   });
 });
 
+describe('listTransactionMonths', () => {
+  it('내역이 있는 월을 중복 없이 최신순으로 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '식비', occurredAt: '2026-11-01' });
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '식비', occurredAt: '2026-11-20' });
+    await repositories.addTransaction({ amount: 100, type: 'income', category: '급여', occurredAt: '2025-12-31' });
+    await repositories.addTransaction({ amount: 100, type: 'expense', category: '교통', occurredAt: '2026-03-05' });
+
+    expect(await repositories.listTransactionMonths()).toEqual(['2026-11', '2026-03', '2025-12']);
+  });
+
+  it('내역이 없으면 빈 배열이다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    expect(await repositories.listTransactionMonths()).toEqual([]);
+  });
+});
+
 describe('월 예산', () => {
   it('설정 전에는 null이고, 저장하면 조회되며, 다시 저장하면 덮어쓴다', async () => {
     const { repositories } = await loadModulesWithFreshDatabase();

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BudgetCard } from '@/components/BudgetCard';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { MonthPickerModal } from '@/components/MonthPickerModal';
 import { DevSampleData } from '@/components/DevSampleData';
 import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
@@ -12,7 +13,7 @@ import { currentMonth, isFutureMonth, shiftMonth } from '@/lib/month';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import { exportTransactionsCsv } from '@/lib/shareCsv';
 import { formatLocalDate } from '@/lib/validation';
-import { categoryBreakdown, getMonthlyBudget, monthlySummary, monthlyTotals, setMonthlyBudget } from '@/lib/repositories';
+import { categoryBreakdown, getMonthlyBudget, listTransactionMonths, monthlySummary, monthlyTotals, setMonthlyBudget } from '@/lib/repositories';
 import type { CategoryTotal, MonthlySummary, MonthlyTotal, TransactionType } from '@/types/domain';
 import { colors, radius } from '@/constants/theme';
 
@@ -26,10 +27,13 @@ export default function ReportsScreen() {
   const [trend, setTrend] = useState<MonthlyTotal[]>([]);
   const [nextMonthSubscription, setNextMonthSubscription] = useState(0);
   const [budget, setBudget] = useState<number | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [markedMonths, setMarkedMonths] = useState<string[]>([]);
 
   const load = useCallback(() => {
     monthlySummary(month).then(setSummary);
     getMonthlyBudget().then(setBudget);
+    listTransactionMonths().then(setMarkedMonths);
     categoryBreakdown(month, breakdownType).then(setBreakdown);
     // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
     monthlyTotals(currentMonth()).then(setTrend);
@@ -81,7 +85,9 @@ export default function ReportsScreen() {
         <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={12} accessibilityLabel="이전 달">
           <Text style={styles.arrow}>‹</Text>
         </Pressable>
-        <Text style={styles.heading}>{month.replace('-', '년 ')}월 리포트</Text>
+        <Pressable onPress={() => setPickerOpen(true)} style={styles.headingButton} accessibilityRole="button" accessibilityLabel="월 선택 열기">
+          <Text style={styles.heading}>{month.replace('-', '년 ')}월 리포트</Text>
+        </Pressable>
         <Pressable onPress={() => setMonth(shiftMonth(month, 1))} disabled={!canGoNext} hitSlop={12} accessibilityLabel="다음 달">
           <Text style={[styles.arrow, !canGoNext && styles.arrowDisabled]}>›</Text>
         </Pressable>
@@ -157,6 +163,7 @@ export default function ReportsScreen() {
       </View>
       <Text style={styles.caption}>이 앱에서 내보낸 CSV만 가져올 수 있습니다. 이미 있는 내역은 건너뛰고, 형식 오류가 있으면 아무것도 가져오지 않습니다.</Text>
       <DevSampleData onChanged={load} />
+      <MonthPickerModal visible={pickerOpen} selected={month} markedMonths={markedMonths} onSelect={setMonth} onClose={() => setPickerOpen(false)} />
     </Screen>
   );
 }
@@ -182,6 +189,8 @@ const styles = StyleSheet.create({
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   arrow: { fontSize: 32, paddingHorizontal: 8, color: colors.primary },
   arrowDisabled: { color: colors.borderStrong },
+  // 눌러서 월을 고를 수 있다는 단서로 제목 아래에 은은한 선을 둔다. 글자 밑줄은 간격을 조절할 수 없어 아래 테두리로 그린다.
+  headingButton: { flexDirection: 'row', alignItems: 'center', paddingBottom: 3, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
   heading: { fontSize: 22, fontWeight: '600' },
   todayButton: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted },
   todayText: { color: colors.primary, fontSize: 13 },
