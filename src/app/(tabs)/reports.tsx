@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { DevSampleData } from '@/components/DevSampleData';
 import { Money } from '@/components/Money';
 import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@/components/Charts';
 import { Screen } from '@/components/Screen';
@@ -139,6 +140,7 @@ export default function ReportsScreen() {
         <Chip label="CSV 파일에서 가져오기" active={false} onPress={importCsv} />
       </View>
       <Text style={styles.caption}>이 앱에서 내보낸 CSV만 가져올 수 있습니다. 이미 있는 내역은 건너뛰고, 형식 오류가 있으면 아무것도 가져오지 않습니다.</Text>
+      <DevSampleData onChanged={load} />
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
@@ -121,5 +121,21 @@ describe('리포트 화면', () => {
 
       expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', '파일을 읽지 못했습니다');
     });
+  });
+
+  it('개발 모드에서 샘플 데이터를 넣으면 화면이 갱신되고 지우면 샘플만 사라진다', async () => {
+    const month = currentMonth();
+    await addTransaction({ amount: 5000, type: 'expense', category: '식비', memo: '진짜 점심', occurredAt: `${month}-01` });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await render(<ReportsScreen />);
+
+    await fireEvent.press(await screen.findByText('샘플 데이터 넣기'));
+    expect(await screen.findByText('경조사')).toBeTruthy();
+    expect(alert).toHaveBeenCalledWith('샘플 데이터 추가', expect.stringContaining('구독 2건'));
+
+    await fireEvent.press(screen.getByText('샘플 데이터 지우기'));
+    await waitFor(() => expect(screen.queryByText('경조사')).toBeNull());
+    expect(screen.getByText('식비')).toBeTruthy();
+    alert.mockRestore();
   });
 });
