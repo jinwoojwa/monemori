@@ -1,4 +1,5 @@
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { type StyleProp, type TextStyle } from 'react-native';
+import { Text } from '@/components/Text';
 import { formatMoney, formatMoneyCompact } from '@/lib/format';
 
 export function money(value: number) {

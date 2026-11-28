@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppButton } from '@/components/AppButton';
+import { Text, TextInput } from '@/components/Text';
 import { DonutChart } from '@/components/Charts';
 import { money } from '@/components/Money';
 import { colors, radius } from '@/constants/theme';
@@ -64,12 +66,12 @@ export function BudgetCard({ budget, spent, onSave }: { budget: number | null; s
           <TextInput value={text} onChangeText={setText} placeholder="월 예산 (원)" keyboardType="numeric" style={styles.input} />
           {error && <Text style={styles.error}>{error}</Text>}
           <View style={styles.actions}>
-            <Button title="저장" color={colors.primary} onPress={save} />
-            <Button title="취소" color={colors.textMuted} onPress={() => setEditing(false)} />
+            <AppButton title="저장" color={colors.primary} onPress={save} />
+            <AppButton title="취소" color={colors.textMuted} onPress={() => setEditing(false)} />
           </View>
         </View>
       ) : (
-        <Button title={budget ? '예산 수정' : '예산 설정'} color={colors.primary} onPress={startEditing} />
+        <AppButton title={budget ? '예산 수정' : '예산 설정'} color={colors.primary} onPress={startEditing} />
       )}
     </View>
   );

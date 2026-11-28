@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { SatisfactionMark } from '@/components/Icons';
 import { MonthPickerModal } from '@/components/MonthPickerModal';

@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AppButton } from '@/components/AppButton';
+import { Text, TextInput } from '@/components/Text';
 import { Money } from '@/components/Money';
 import { Screen } from '@/components/Screen';
 import {
@@ -92,8 +94,8 @@ export default function SubscriptionsScreen() {
         <TextInput value={amount} onChangeText={setAmount} placeholder="월 금액" keyboardType="numeric" style={styles.input} />
         <TextInput value={billingDay} onChangeText={setBillingDay} placeholder="결제일 (1~31)" keyboardType="numeric" style={styles.input} />
         <TextInput value={category} onChangeText={setCategory} placeholder="카테고리 (비우면 ‘구독’)" style={styles.input} />
-        <Button title={editingId === null ? '등록' : '수정 완료'} onPress={save} />
-        {editingId !== null && <Button title="취소" color={colors.textMuted} onPress={resetForm} />}
+        <AppButton title={editingId === null ? '등록' : '수정 완료'} onPress={save} />
+        {editingId !== null && <AppButton title="취소" color={colors.textMuted} onPress={resetForm} />}
       </View>
 
       <Text style={styles.subheading}>구독 목록</Text>

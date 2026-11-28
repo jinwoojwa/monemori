@@ -20,6 +20,7 @@
 - Expo Router (파일 기반 라우팅, 탭 5개)
 - `expo-sqlite` 로컬 데이터베이스, 스키마 버전은 `PRAGMA user_version`으로 관리
 - `expo-file-system`, `expo-sharing`, `expo-document-picker` (CSV 내보내기·가져오기)
+- 폰트: [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9 (Regular·SemiBold·Bold, `expo-font`로 불러옴). 라이선스는 SIL Open Font License 1.1(상업적 사용·앱 포함 가능)이며 고지 문서는 `assets/fonts/LICENSE-Pretendard.txt`
 - 테스트: `jest-expo`, `@testing-library/react-native`
 
 ## 로컬 실행

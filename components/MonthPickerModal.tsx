@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { colors, radius } from '@/constants/theme';
 import { currentMonth, isFutureMonth, toMonth, yearOf } from '@/lib/month';
 

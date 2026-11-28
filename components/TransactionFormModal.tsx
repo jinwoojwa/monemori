@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPickerModal } from '@/components/CategoryPickerModal';
 import { DatePickerModal } from '@/components/DatePickerModal';
