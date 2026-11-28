@@ -5,8 +5,8 @@ import { CATEGORY_ICON_XML } from '@/constants/categoryIconXml';
 import { NAV_ICON_XML } from '@/constants/navIconXml';
 
 describe('기본 카테고리', () => {
-  it('지출 13개(12 + 기타), 수입 6개(5 + 기타)이고 유형 안에서 이름이 겹치지 않는다', () => {
-    expect(EXPENSE_CATEGORIES).toHaveLength(13);
+  it('지출 14개(13 + 기타), 수입 6개(5 + 기타)이고 유형 안에서 이름이 겹치지 않는다', () => {
+    expect(EXPENSE_CATEGORIES).toHaveLength(14);
     expect(INCOME_CATEGORIES).toHaveLength(6);
     for (const list of [EXPENSE_CATEGORIES, INCOME_CATEGORIES]) {
       expect(new Set(list.map((c) => c.name)).size).toBe(list.length);

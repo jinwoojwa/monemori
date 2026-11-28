@@ -83,14 +83,14 @@ describe('리포트 화면', () => {
     expect(screen.queryByText(title(shiftMonth(month, 1)))).toBeNull();
   });
 
-  it('이번 달에는 다음 달 예상 고정비를 보여주고 과거 달에서는 숨긴다', async () => {
+  it('이번 달에는 다음 달 예상 고정지출를 보여주고 과거 달에서는 숨긴다', async () => {
     await addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5 });
     await render(<ReportsScreen />);
 
-    expect(await screen.findByText('다음 달 예상 고정비')).toBeTruthy();
+    expect(await screen.findByText('다음 달 예상 고정지출')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('이전 달'));
-    expect(screen.queryByText('다음 달 예상 고정비')).toBeNull();
+    expect(screen.queryByText('다음 달 예상 고정지출')).toBeNull();
   });
 
   it('내역이 없는 달은 빈 상태 문구를 보여준다', async () => {
@@ -157,7 +157,7 @@ describe('리포트 화면', () => {
 
     await fireEvent.press(await screen.findByText('샘플 데이터 넣기'));
     expect(await screen.findByText('경조사·선물')).toBeTruthy();
-    expect(alert).toHaveBeenCalledWith('샘플 데이터 추가', expect.stringContaining('구독 2건'));
+    expect(alert).toHaveBeenCalledWith('샘플 데이터 추가', expect.stringContaining('고정지출 4건'));
 
     await fireEvent.press(screen.getByText('샘플 데이터 지우기'));
     await waitFor(() => expect(screen.queryByText('경조사·선물')).toBeNull());
@@ -172,7 +172,7 @@ describe('리포트 화면', () => {
     expect(screen.getByText('예산 설정')).toBeTruthy();
   });
 
-  it('예산 소진율을 구독 고정비를 포함한 지출로 계산하고 남은 금액을 보여준다', async () => {
+  it('예산 소진율을 고정지출을 포함한 지출로 계산하고 남은 금액을 보여준다', async () => {
     const month = currentMonth();
     await addTransaction({ amount: 150000, type: 'expense', category: '식비', occurredAt: `${month}-06` });
     await addSubscription({ name: '넷플릭스', amount: 50000, billingDay: 5 });

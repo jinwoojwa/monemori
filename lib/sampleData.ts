@@ -10,7 +10,7 @@ export const SAMPLE_BUDGET = 1_000_000;
 type SampleTransaction = { day: number; type: TransactionType; category: string; amount: number; label: string; satisfaction?: Satisfaction };
 
 // 카테고리는 기본 목록의 이름을 쓰고, '여행'만 직접 입력 카테고리(이니셜 배지) 예시로 둔다.
-// 이번 달: 지출 695,150원 + 구독 31,900원 → 예산 100만 원의 약 73%
+// 이번 달: 지출 695,150원 + 고정지출 91,900원 → 예산 100만 원의 약 79%
 const THIS_MONTH: SampleTransaction[] = [
   { day: 1, type: 'income', category: '급여', amount: 3_000_000, label: '월급' },
   { day: 3, type: 'income', category: '용돈', amount: 150_000, label: '부수입' },
@@ -50,9 +50,12 @@ const PAST_MONTH: SampleTransaction[] = [
   { day: 25, type: 'expense', category: '경조사·선물', amount: 50_000, label: '선물' },
 ];
 
+// 고정지출: 구독, 통신, 보험을 섞어 고정지출 탭의 카테고리별 묶음을 확인할 수 있게 한다.
 const SUBSCRIPTIONS = [
-  { name: '넷플릭스', amount: 17_000, billingDay: 5 },
-  { name: '유튜브 프리미엄', amount: 14_900, billingDay: 20 },
+  { name: '넷플릭스', amount: 17_000, billingDay: 5, category: '구독' },
+  { name: '유튜브 프리미엄', amount: 14_900, billingDay: 20, category: '구독' },
+  { name: '인터넷 요금', amount: 22_000, billingDay: 12, category: '통신' },
+  { name: '실손보험', amount: 38_000, billingDay: 15, category: '보험·금융' },
 ];
 
 export type SampleDataResult = { transactions: number; subscriptions: number };

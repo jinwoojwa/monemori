@@ -25,18 +25,18 @@ jest.mock('expo-router', () => {
 });
 
 describe('탭 레이아웃', () => {
-  it('탭 5개(홈, 내역, 분석, 구독, 리포트)가 순서대로 있다', async () => {
+  it('탭 5개(홈, 내역, 분석, 고정지출, 리포트)가 순서대로 있다', async () => {
     await render(<TabLayout />);
 
     expect(screen.getByText('index:홈')).toBeTruthy();
     expect(screen.getByText('transactions:내역')).toBeTruthy();
     expect(screen.getByText('analysis:분석')).toBeTruthy();
-    expect(screen.getByText('subscriptions:구독')).toBeTruthy();
+    expect(screen.getByText('subscriptions:고정지출')).toBeTruthy();
     expect(screen.getByText('reports:리포트')).toBeTruthy();
 
     // 홈 탭의 '헤더제목없음' 표시는 순서 검사에서 제외한다.
     const order = screen.getAllByText(/^[a-z]+:(?!헤더제목없음)[가-힣]+$/).map((node) => node.props.children as string);
-    expect(order).toEqual(['index:홈', 'transactions:내역', 'analysis:분석', 'subscriptions:구독', 'reports:리포트']);
+    expect(order).toEqual(['index:홈', 'transactions:내역', 'analysis:분석', 'subscriptions:고정지출', 'reports:리포트']);
   });
 
   it('모든 탭이 같은 좌우 헤더(로고, 알림·메뉴)를 기본 옵션으로 공유하고 탭이 따로 덮어쓰지 않는다', async () => {

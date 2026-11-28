@@ -11,7 +11,7 @@ export function DevSampleData({ onChanged }: { onChanged: () => void }) {
     try {
       const result = await action();
       onChanged();
-      Alert.alert(`샘플 데이터 ${verb}`, `내역 ${result.transactions}건, 구독 ${result.subscriptions}건`);
+      Alert.alert(`샘플 데이터 ${verb}`, `내역 ${result.transactions}건, 고정지출 ${result.subscriptions}건`);
     } catch (e) {
       Alert.alert(`샘플 데이터를 ${verb}지 못했습니다`, e instanceof Error ? e.message : '알 수 없는 오류');
     }

@@ -38,7 +38,7 @@ export default function ReportsScreen() {
     categoryBreakdown(month, breakdownType).then(setBreakdown);
     // 추이는 항상 이번 달이 마지막인 6개월. 미래 월은 보여주지 않는다.
     monthlyTotals(currentMonth()).then(setTrend);
-    // 구독 결제일·금액은 정해져 있으므로 다음 달 고정비만 예상으로 보여준다.
+    // 고정지출의 결제일·금액은 정해져 있으므로 다음 달 고정지출만 예상으로 보여준다.
     monthlySummary(shiftMonth(currentMonth(), 1)).then((next) => setNextMonthSubscription(next.subscriptionExpense));
   }, [month, breakdownType]);
   useFocusEffect(load);
@@ -111,15 +111,15 @@ export default function ReportsScreen() {
         }}
       />
       <View style={styles.note}>
-        <Text style={styles.noteTitle}>구독 고정비</Text>
+        <Text style={styles.noteTitle}>고정지출</Text>
         <Money value={summary.subscriptionExpense} style={styles.number} />
-        <Text style={styles.caption}>활성 구독의 월 합계입니다. 지출 내역과 별도로 보여 줍니다.</Text>
+        <Text style={styles.caption}>활성 고정지출(구독, 통신비, 보험료 등)의 월 합계입니다. 지출 내역과 별도로 보여 줍니다.</Text>
       </View>
       {isCurrentMonth && (
         <View style={styles.note}>
-          <Text style={styles.noteTitle}>다음 달 예상 고정비</Text>
+          <Text style={styles.noteTitle}>다음 달 예상 고정지출</Text>
           <Money value={nextMonthSubscription} style={styles.number} />
-          <Text style={styles.caption}>현재 활성인 구독 기준 예상입니다.</Text>
+          <Text style={styles.caption}>현재 활성인 고정지출 기준 예상입니다.</Text>
         </View>
       )}
 
@@ -157,7 +157,7 @@ export default function ReportsScreen() {
         <Chip label={`${month.replace('-', '년 ')}월 내역`} active={false} onPress={() => exportCsv('month')} />
         <Chip label="전체 내역" active={false} onPress={() => exportCsv('all')} />
       </View>
-      <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 구독 목록은 포함하지 않습니다.</Text>
+      <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 고정지출 목록은 포함하지 않습니다.</Text>
       <Text style={styles.caption}>가져오기</Text>
       <View style={styles.chips}>
         <Chip label="CSV 파일에서 가져오기" active={false} onPress={importCsv} />

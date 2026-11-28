@@ -41,7 +41,7 @@ export default function TabLayout() {
     />
     <Tabs.Screen name="transactions" options={{ title: '내역', tabBarIcon: tabIcon('transactions') }} />
     <Tabs.Screen name="analysis" options={{ title: '분석', tabBarIcon: tabIcon('analysis') }} />
-    <Tabs.Screen name="subscriptions" options={{ title: '구독', tabBarIcon: tabIcon('subscription') }} />
+    <Tabs.Screen name="subscriptions" options={{ title: '고정지출', tabBarIcon: tabIcon('subscription') }} />
     <Tabs.Screen name="reports" options={{ title: '리포트', tabBarIcon: tabIcon('report') }} />
   </Tabs>;
 }

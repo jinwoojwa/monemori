@@ -10,17 +10,17 @@ async function load() {
 }
 
 describe('seedSampleData', () => {
-  it('이번 달 내역·이전 달 내역·구독을 넣고 예산이 없으면 100만 원으로 설정한다', async () => {
+  it('이번 달 내역·이전 달 내역·고정지출을 넣고 예산이 없으면 100만 원으로 설정한다', async () => {
     const { repositories, sampleData } = await load();
 
     const result = await sampleData.seedSampleData(NOW);
 
-    expect(result.subscriptions).toBe(2);
+    expect(result.subscriptions).toBe(4);
     expect((await repositories.listTransactions({ limit: 1000 })).length).toBe(result.transactions);
     expect(await repositories.getMonthlyBudget()).toBe(1_000_000);
     const summary = await repositories.monthlySummary('2026-11');
     expect(summary.expense).toBe(695_150);
-    expect(summary.subscriptionExpense).toBe(31_900);
+    expect(summary.subscriptionExpense).toBe(91_900);
     // 이전 두 달도 있어 추이 차트가 채워진다.
     expect((await repositories.monthlySummary('2026-10')).income).toBe(3_000_000);
     expect((await repositories.monthlySummary('2026-09')).income).toBe(3_000_000);
@@ -60,7 +60,7 @@ describe('seedSampleData', () => {
     await sampleData.seedSampleData(NOW);
 
     expect((await repositories.listTransactions({ limit: 1000 })).length).toBe(first);
-    expect((await repositories.listSubscriptions()).length).toBe(2);
+    expect((await repositories.listSubscriptions()).length).toBe(4);
   });
 
   it('이미 설정한 예산은 덮어쓰지 않는다', async () => {
@@ -83,7 +83,7 @@ describe('seedSampleData', () => {
 });
 
 describe('clearSampleData', () => {
-  it('샘플만 지우고 실제 내역·구독·예산은 유지한다', async () => {
+  it('샘플만 지우고 실제 내역·고정지출·예산은 유지한다', async () => {
     const { repositories, sampleData } = await load();
     await repositories.addTransaction({ amount: 5000, type: 'expense', category: '식비', memo: '진짜 점심', occurredAt: '2026-11-01' });
     await repositories.addTransaction({ amount: 7000, type: 'expense', category: '식비', occurredAt: '2026-11-02' });
@@ -92,10 +92,21 @@ describe('clearSampleData', () => {
 
     const result = await sampleData.clearSampleData();
 
-    expect(result.subscriptions).toBe(2);
+    expect(result.subscriptions).toBe(4);
     const remaining = await repositories.listTransactions({ limit: 1000 });
     expect(remaining.map((t) => t.amount).sort()).toEqual([5000, 7000]);
     expect((await repositories.listSubscriptions()).map((s) => s.name)).toEqual(['진짜 구독']);
     expect(await repositories.getMonthlyBudget()).toBe(1_000_000);
+  });
+});
+
+describe('샘플 고정지출', () => {
+  it('구독·통신·보험 카테고리에 걸쳐 들어간다', async () => {
+    const { repositories, sampleData } = await load();
+
+    await sampleData.seedSampleData(NOW);
+
+    const categories = (await repositories.listSubscriptions()).map((s) => s.category).sort();
+    expect(categories).toEqual(['구독', '구독', '보험·금융', '통신']);
   });
 });

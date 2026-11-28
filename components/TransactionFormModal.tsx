@@ -34,7 +34,7 @@ function categoryOptions(type: TransactionType, editing: Transaction | null): st
 
 /** 삭제 확인 Alert를 띄우고, 확인하면 내역을 지운 뒤 onDeleted를 부른다. */
 export function confirmDeleteTransaction(item: Transaction, onDeleted: () => void) {
-  Alert.alert('내역 삭제', `${item.category} ${item.amount.toLocaleString('ko-KR')}원을 삭제할까요?`, [
+  Alert.alert('내역 삭제', `‘${item.category}’ ${item.amount.toLocaleString('ko-KR')}원 내역을 삭제할까요?\n삭제하면 되돌릴 수 없어요.`, [
     { text: '취소', style: 'cancel' },
     {
       text: '삭제',

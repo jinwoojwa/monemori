@@ -197,14 +197,20 @@ export async function addSubscription(input: SubscriptionInput) {
   );
 }
 
-/** 수정된 행이 있으면 true, 해당 id가 없으면 false. 활성 상태는 바꾸지 않는다. */
+/** 수정된 행이 있으면 true, 해당 id가 없으면 false. input.isActive를 주면 활성 상태도 바꾸고, 비우면 그대로 둔다. */
 export async function updateSubscription(id: number, input: SubscriptionInput) {
   const value = normalizeSubscription(input);
   const database = await getDatabase();
-  const result = await database.runAsync(
-    'UPDATE subscriptions SET name = ?, amount = ?, billing_day = ?, category = ? WHERE id = ?',
-    value.name, value.amount, value.billingDay, value.category, id,
-  );
+  const result =
+    value.isActive === undefined
+      ? await database.runAsync(
+          'UPDATE subscriptions SET name = ?, amount = ?, billing_day = ?, category = ? WHERE id = ?',
+          value.name, value.amount, value.billingDay, value.category, id,
+        )
+      : await database.runAsync(
+          'UPDATE subscriptions SET name = ?, amount = ?, billing_day = ?, category = ?, is_active = ? WHERE id = ?',
+          value.name, value.amount, value.billingDay, value.category, value.isActive ? 1 : 0, id,
+        );
   return result.changes > 0;
 }
 

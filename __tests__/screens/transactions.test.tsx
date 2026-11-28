@@ -145,6 +145,8 @@ describe('내역 화면', () => {
     await fireEvent.press(await screen.findByText(`${month}-03`));
     await fireEvent.press(screen.getByText('삭제'));
     expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0][0]).toBe('내역 삭제');
+    expect(alert.mock.calls[0][1]).toBe('‘교통’ 5,000원 내역을 삭제할까요?\n삭제하면 되돌릴 수 없어요.');
     expect(await listTransactions()).toHaveLength(1);
 
     const buttons = alert.mock.calls[0][2] ?? [];
@@ -162,6 +164,8 @@ describe('내역 화면', () => {
 
     await fireEvent(await screen.findByText(`${month}-03`), 'longPress');
     expect(alert).toHaveBeenCalledTimes(1);
+    // 목록에서 길게 눌러도 같은 문구가 뜬다.
+    expect(alert.mock.calls[0][1]).toBe('‘교통’ 5,000원 내역을 삭제할까요?\n삭제하면 되돌릴 수 없어요.');
     expect(await listTransactions()).toHaveLength(1);
 
     const buttons = alert.mock.calls[0][2] ?? [];

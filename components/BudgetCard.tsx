@@ -10,7 +10,7 @@ import { parseAmount } from '@/lib/validation';
 
 /**
  * 월 예산 카드: 예산 대비 지출 소진율 도넛과 예산 설정·수정.
- * spent에는 호출하는 쪽에서 구독 고정비를 포함해 넘긴다. 저장은 onSave가 맡고, 실패하면 오류를 보여준다.
+ * spent에는 호출하는 쪽에서 고정지출을 포함해 넘긴다. 저장은 onSave가 맡고, 실패하면 오류를 보여준다.
  */
 export function BudgetCard({ budget, spent, onSave }: { budget: number | null; spent: number; onSave: (amount: number) => Promise<void> }) {
   const [editing, setEditing] = useState(false);
@@ -60,7 +60,7 @@ export function BudgetCard({ budget, spent, onSave }: { budget: number | null; s
           )}
         </View>
       </View>
-      <Text style={styles.caption}>사용 금액에는 활성 구독 고정비가 포함됩니다.</Text>
+      <Text style={styles.caption}>사용 금액에는 활성 고정지출이 포함됩니다.</Text>
       {editing ? (
         <View style={styles.form}>
           <TextInput value={text} onChangeText={setText} placeholder="월 예산 (원)" keyboardType="numeric" style={styles.input} />
