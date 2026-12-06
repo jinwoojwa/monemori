@@ -1,4 +1,5 @@
 import { getDatabase } from '@/lib/database';
+import { isSatisfaction } from '@/lib/satisfaction';
 import { shiftMonth } from '@/lib/month';
 import {
   validateBudget,
@@ -7,7 +8,7 @@ import {
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { CategoryTotal, DayExpense, MonthlySummary, SatisfactionRow, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, DayExpense, MonthlySummary, Satisfaction, SatisfactionRow, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -325,4 +326,38 @@ export async function monthlySatisfactionRows(month: string): Promise<Satisfacti
      GROUP BY satisfaction, category`,
     month,
   );
+}
+
+/** 해당 월에 아직 만족도를 평가하지 않은 지출을 최신순으로 limit건까지. 수입은 포함하지 않는다. */
+export async function listUnratedExpenses(month: string, limit = 20) {
+  const database = await getDatabase();
+  const rows = await database.getAllAsync<TransactionRow>(
+    `SELECT * FROM transactions
+     WHERE type = 'expense' AND satisfaction IS NULL AND substr(occurred_at, 1, 7) = ?
+     ORDER BY occurred_at DESC, id DESC LIMIT ?`,
+    month,
+    limit,
+  );
+  return rows.map(toTransaction);
+}
+
+/** 해당 월에 아직 만족도를 평가하지 않은 지출의 건수. */
+export async function countUnratedExpenses(month: string) {
+  const database = await getDatabase();
+  const row = await database.getFirstAsync<{ count: number }>(
+    "SELECT COUNT(*) AS count FROM transactions WHERE type = 'expense' AND satisfaction IS NULL AND substr(occurred_at, 1, 7) = ?",
+    month,
+  );
+  return row?.count ?? 0;
+}
+
+/**
+ * 지출 하나의 만족도만 바꾼다(돌아보기용, 다른 값은 그대로). null이면 미평가로 되돌린다.
+ * 지출이 아니거나 없는 id면 false. 만족도가 1~4도 null도 아니면 예외를 던진다.
+ */
+export async function setTransactionSatisfaction(id: number, satisfaction: Satisfaction | null) {
+  if (satisfaction !== null && !isSatisfaction(satisfaction)) throw new Error('만족도는 아쉬워요, 보통이에요, 만족해요, 어쩔 수 없어요 중 하나여야 합니다.');
+  const database = await getDatabase();
+  const result = await database.runAsync("UPDATE transactions SET satisfaction = ? WHERE id = ? AND type = 'expense'", satisfaction, id);
+  return result.changes > 0;
 }

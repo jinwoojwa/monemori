@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { colors } from '@/constants/theme';
 import AnalysisScreen from '@/src/app/(tabs)/analysis';
 import { initializeDatabase } from '@/lib/database';
-import { addSubscription, addTransaction } from '@/lib/repositories';
+import { addSubscription, addTransaction, listTransactions } from '@/lib/repositories';
 import { backdateSubscriptions, clearAllTables } from '@/lib/testing/resetTables';
 
 jest.mock('expo-sqlite', () => ({
@@ -482,6 +482,237 @@ describe('분석 화면', () => {
       const card = await categoryCard();
       expect(await card.findByTestId('category-row-교통')).toBeTruthy();
       expect(card.queryByTestId('category-row-식비')).toBeNull();
+    });
+  });
+  describe('돌아보기', () => {
+    const satisfactionCard = async () => within(await screen.findByTestId('analysis-satisfaction'));
+    const modal = async () => within(await screen.findByTestId('review-modal'));
+    const openReview = async () => fireEvent.press(await screen.findByTestId('satisfaction-review-button'));
+    const rowIds = () => screen.queryAllByTestId(/^review-row-/).map((node) => node.props.testID as string);
+    const idOf = async (amount: number) => (await listTransactions()).find((t) => t.amount === amount)!.id;
+    const satisfactionOf = async (amount: number) => (await listTransactions()).find((t) => t.amount === amount)!.satisfaction;
+
+    it('평가하지 않은 지출이 있으면 돌아보기 버튼이 있다', async () => {
+      await expense(5000, '2026-11-02');
+      await render(<AnalysisScreen />);
+
+      expect(await screen.findByTestId('satisfaction-review-button')).toBeTruthy();
+    });
+
+    it('모두 평가했으면 돌아보기 버튼이 없다', async () => {
+      await expense(5000, '2026-11-02', '식비', 2);
+      await render(<AnalysisScreen />);
+
+      await satisfactionCard();
+      expect(screen.queryByTestId('satisfaction-review-button')).toBeNull();
+    });
+
+    it('평가하지 않은 지출만 최신순으로 한 줄씩 보여준다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await expense(3000, '2026-11-05', '교통');
+      await expense(7000, '2026-11-03', '쇼핑', 3); // 평가한 지출
+      await expense(9000, '2026-10-30', '식비'); // 다른 달
+      await addTransaction({ amount: 100000, type: 'income', category: '급여', occurredAt: '2026-11-04' });
+      await render(<AnalysisScreen />);
+
+      await openReview();
+
+      const review = await modal();
+      expect(await review.findByText('지출 돌아보기')).toBeTruthy();
+      const [trafficId, foodId] = [await idOf(3000), await idOf(5000)];
+      expect(rowIds()).toEqual([`review-row-${trafficId}`, `review-row-${foodId}`]);
+      expect(within(review.getByTestId(`review-row-${trafficId}`)).getByText('3,000원')).toBeTruthy();
+      expect(within(review.getByTestId(`review-row-${trafficId}`)).getByText('교통')).toBeTruthy();
+      expect(within(review.getByTestId(`review-row-${trafficId}`)).getByText('11월 5일')).toBeTruthy();
+      expect(review.getByText('11월에 평가하지 않은 지출 2건 · 이번에 0건 평가했어요')).toBeTruthy();
+    });
+
+    it('버튼을 누르면 바로 저장되고 그 줄은 흐려진 채 남으며 남은 건수가 줄어든다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await expense(3000, '2026-11-05', '교통');
+      await render(<AnalysisScreen />);
+      await openReview();
+      const review = await modal();
+      const [trafficId, foodId] = [await idOf(3000), await idOf(5000)];
+      expect(screen.queryByTestId(`review-overlay-${trafficId}`)).toBeNull();
+
+      await fireEvent.press(await review.findByTestId(`review-${trafficId}-1`));
+
+      expect(await review.findByTestId(`review-overlay-${trafficId}`)).toBeTruthy();
+      expect(within(review.getByTestId(`review-overlay-${trafficId}`)).getByText('아쉬워요로 평가했어요')).toBeTruthy();
+      expect(rowIds()).toEqual([`review-row-${trafficId}`, `review-row-${foodId}`]); // 줄은 사라지지 않는다
+      expect(screen.queryByTestId(`review-overlay-${foodId}`)).toBeNull();
+      expect(await satisfactionOf(3000)).toBe(1); // 마치기 전에 이미 저장됐다
+      expect(await satisfactionOf(5000)).toBeNull();
+      expect(review.getByText('11월에 평가하지 않은 지출 1건 · 이번에 1건 평가했어요')).toBeTruthy();
+    });
+
+    it('흐려진 줄의 되돌리기를 누르면 미평가로 돌아가고 건수도 되돌아온다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await expense(3000, '2026-11-05', '교통');
+      await render(<AnalysisScreen />);
+      await openReview();
+      const review = await modal();
+      const trafficId = await idOf(3000);
+      await fireEvent.press(await review.findByTestId(`review-${trafficId}-1`));
+      await review.findByTestId(`review-overlay-${trafficId}`);
+
+      await fireEvent.press(screen.getByTestId(`review-undo-${trafficId}`));
+
+      await waitFor(() => expect(screen.queryByTestId(`review-overlay-${trafficId}`)).toBeNull());
+      expect(await satisfactionOf(3000)).toBeNull();
+      expect(review.getByText('11월에 평가하지 않은 지출 2건 · 이번에 0건 평가했어요')).toBeTruthy();
+      // 되돌린 줄은 다시 평가할 수 있다
+      await fireEvent.press(screen.getByTestId(`review-${trafficId}-2`));
+      await waitFor(async () => expect(await satisfactionOf(3000)).toBe(2));
+    });
+
+    it('되돌리면 막이 서서히 사라진 뒤 걷히고 다시 평가하면 다시 나타난다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await render(<AnalysisScreen />);
+      await openReview();
+      const id = await idOf(5000);
+      await fireEvent.press(await screen.findByTestId(`review-${id}-3`));
+      await screen.findByTestId(`review-overlay-${id}`);
+
+      await fireEvent.press(screen.getByTestId(`review-undo-${id}`));
+
+      await waitFor(() => expect(screen.queryByTestId(`review-overlay-${id}`)).toBeNull());
+      await fireEvent.press(screen.getByTestId(`review-${id}-2`));
+      expect(await screen.findByTestId(`review-overlay-${id}`)).toBeTruthy();
+    });
+
+    it('막이 걷히는 동안 바로 다시 평가해도 막이 사라지지 않고 유지된다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await render(<AnalysisScreen />);
+      await openReview();
+      const id = await idOf(5000);
+      await fireEvent.press(await screen.findByTestId(`review-${id}-3`));
+      await screen.findByTestId(`review-overlay-${id}`);
+      await fireEvent.press(screen.getByTestId(`review-undo-${id}`));
+
+      // 걷히는 중에도 터치가 아래 버튼으로 가므로 곧바로 다시 평가할 수 있다
+      await fireEvent.press(screen.getByTestId(`review-${id}-1`));
+
+      await waitFor(async () => expect(await satisfactionOf(5000)).toBe(1));
+      // 앞서 시작한 걷히는 애니메이션이 끝나도 새로 평가한 막은 남아 있다
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(screen.getByTestId(`review-overlay-${id}`)).toBeTruthy();
+      expect(within(screen.getByTestId(`review-overlay-${id}`)).getByText('아쉬워요로 평가했어요')).toBeTruthy();
+    });
+
+    it('여러 건을 평가해도 어느 줄이든 골라서 되돌릴 수 있다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await expense(3000, '2026-11-05', '교통');
+      await expense(2000, '2026-11-06', '쇼핑');
+      await render(<AnalysisScreen />);
+      await openReview();
+      await modal();
+      const [foodId, trafficId, shopId] = [await idOf(5000), await idOf(3000), await idOf(2000)];
+      for (const id of [foodId, trafficId, shopId]) await fireEvent.press(await screen.findByTestId(`review-${id}-3`));
+      await waitFor(() => expect(screen.getAllByTestId(/^review-overlay-/)).toHaveLength(3));
+
+      await fireEvent.press(screen.getByTestId(`review-undo-${trafficId}`)); // 가운데 줄만 되돌린다
+
+      await waitFor(() => expect(screen.queryByTestId(`review-overlay-${trafficId}`)).toBeNull());
+      expect(screen.getByTestId(`review-overlay-${foodId}`)).toBeTruthy();
+      expect(screen.getByTestId(`review-overlay-${shopId}`)).toBeTruthy();
+      expect(await satisfactionOf(3000)).toBeNull();
+      expect(await satisfactionOf(5000)).toBe(3);
+      expect(await satisfactionOf(2000)).toBe(3);
+    });
+
+    it('네 가지 만족도(어쩔 수 없어요 포함)로 각각 평가할 수 있고 다 하면 모두 돌아봤다고 알려준다', async () => {
+      for (const [i, amount] of [1000, 2000, 3000, 4000].entries()) await expense(amount, `2026-11-0${i + 1}`);
+      await render(<AnalysisScreen />);
+      await openReview();
+      await modal();
+
+      for (const [amount, level] of [[1000, 1], [2000, 2], [3000, 3], [4000, 4]] as const) {
+        await fireEvent.press(await screen.findByTestId(`review-${await idOf(amount)}-${level}`));
+        await waitFor(async () => expect(await satisfactionOf(amount)).toBe(level));
+      }
+      expect(await screen.findByTestId('review-done')).toBeTruthy();
+      expect(screen.getByText('11월의 지출을 전부 평가했어요.')).toBeTruthy();
+      expect(rowIds()).toHaveLength(4); // 평가한 줄은 흐려진 채 남아 있다
+    });
+
+    it('마지막 한 건을 평가해 모두 끝났어도 되돌리면 다시 남은 건수가 보인다', async () => {
+      await expense(5000, '2026-11-02', '식비');
+      await render(<AnalysisScreen />);
+      await openReview();
+      const id = await idOf(5000);
+      await fireEvent.press(await screen.findByTestId(`review-${id}-4`));
+      expect(await screen.findByTestId('review-done')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId(`review-undo-${id}`));
+
+      await waitFor(() => expect(screen.queryByTestId('review-done')).toBeNull());
+      expect(screen.getByText('11월에 평가하지 않은 지출 1건 · 이번에 0건 평가했어요')).toBeTruthy();
+      expect(await satisfactionOf(5000)).toBeNull();
+    });
+
+    it('한 번에 20건까지 보여주고, 모두 평가하면 이어서 돌아보기로 다음 지출을 불러온다', async () => {
+      for (let i = 0; i < 22; i++) await expense(1000 * (i + 1), `2026-11-${String((i % 20) + 1).padStart(2, '0')}`);
+      await render(<AnalysisScreen />);
+      await openReview();
+      const review = await modal();
+      await review.findByTestId('review-remaining');
+      expect(rowIds()).toHaveLength(20);
+      expect(review.getByText('11월에 평가하지 않은 지출 22건 · 이번에 0건 평가했어요')).toBeTruthy();
+      expect(screen.queryByTestId('review-more')).toBeNull(); // 아직 다 평가하지 않았다
+
+      for (const rowId of rowIds()) await fireEvent.press(screen.getByTestId(`${rowId.replace('review-row-', 'review-')}-3`));
+
+      expect(await screen.findByText('이어서 돌아보기 (남은 2건)')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('review-more'));
+
+      await waitFor(() => expect(rowIds()).toHaveLength(2));
+      expect(screen.queryAllByTestId(/^review-overlay-/)).toHaveLength(0);
+      expect(review.getByText('11월에 평가하지 않은 지출 2건 · 이번에 20건 평가했어요')).toBeTruthy();
+      expect(screen.queryByTestId('review-more')).toBeNull();
+    });
+
+    it('마치면 분석 화면이 새로 불러와 만족도 카드에 반영된다', async () => {
+      await expense(5000, '2026-11-02');
+      await render(<AnalysisScreen />);
+      await openReview();
+      await fireEvent.press(await screen.findByTestId(`review-${await idOf(5000)}-3`));
+      expect(await screen.findByTestId('review-done')).toBeTruthy();
+
+      await fireEvent.press(screen.getByLabelText('돌아보기 마치기'));
+
+      await waitFor(() => expect(screen.queryByTestId('review-modal')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('satisfaction-review-button')).toBeNull());
+      expect(within((await satisfactionCard()).getByTestId('satisfaction-legend-3')).getByText('100%')).toBeTruthy();
+    });
+
+    it('마치기를 누르지 않고 바깥을 눌러 닫아도 평가는 저장돼 있다', async () => {
+      await expense(5000, '2026-11-02');
+      await render(<AnalysisScreen />);
+      await openReview();
+      await fireEvent.press(await screen.findByTestId(`review-${await idOf(5000)}-3`));
+      await waitFor(async () => expect(await satisfactionOf(5000)).toBe(3));
+
+      await fireEvent.press(screen.getByLabelText('돌아보기 닫기'));
+
+      await waitFor(() => expect(screen.queryByTestId('review-modal')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('satisfaction-review-button')).toBeNull());
+    });
+
+    it('지난 달을 보고 있으면 그 달의 지출을 돌아본다', async () => {
+      await expense(5000, '2026-11-02');
+      await expense(8000, '2026-10-05');
+      await render(<AnalysisScreen />);
+      await screen.findByTestId('satisfaction-review-button');
+      await fireEvent.press(screen.getByLabelText('이전 달'));
+      expect(await (await card()).findByText('10월 지출')).toBeTruthy();
+
+      await openReview();
+
+      const review = await modal();
+      expect(await review.findByText('10월에 평가하지 않은 지출 1건 · 이번에 0건 평가했어요')).toBeTruthy();
+      expect(rowIds()).toEqual([`review-row-${await idOf(8000)}`]);
     });
   });
 });
