@@ -11,13 +11,15 @@ async function load() {
 
 describe('seedSampleData', () => {
   it('이번 달 내역·이전 달 내역·고정지출을 넣고 예산이 없으면 100만 원으로 설정한다', async () => {
-    const { repositories, sampleData } = await load();
+    const { repositories, database, sampleData } = await load();
 
     const result = await sampleData.seedSampleData(NOW);
 
     expect(result.subscriptions).toBe(4);
     expect((await repositories.listTransactions({ limit: 1000 })).length).toBe(result.transactions);
     expect(await repositories.getMonthlyBudget()).toBe(1_000_000);
+    // 등록일은 DB 시계(실제 오늘)라 가짜 날짜(11월)보다 늦으면 집계에서 빠진다. 같은 DB 인스턴스를 쓰도록 여기서 바꾼다.
+    await (await database.getDatabase()).runAsync("UPDATE subscriptions SET created_at = '2000-01-01 00:00:00'");
     const summary = await repositories.monthlySummary('2026-11');
     expect(summary.expense).toBe(695_150);
     expect(summary.subscriptionExpense).toBe(91_900);
