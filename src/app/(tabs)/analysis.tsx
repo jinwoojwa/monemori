@@ -5,6 +5,7 @@ import { Money, money } from '@/components/Money';
 import { CategoryCard } from '@/components/CategoryCard';
 import { MonthBar } from '@/components/MonthBar';
 import { SatisfactionCard } from '@/components/SatisfactionCard';
+import { ReviewModal } from '@/components/ReviewModal';
 import { Screen } from '@/components/Screen';
 import { SpendingFlowChart } from '@/components/SpendingFlowChart';
 import { Text } from '@/components/Text';
@@ -24,6 +25,7 @@ export default function AnalysisScreen() {
   const [categories, setCategories] = useState<CategorySummary | null>(null);
   const [flow, setFlow] = useState<DailyFlow | null>(null);
   const [fixedTotal, setFixedTotal] = useState(0);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [markedMonths, setMarkedMonths] = useState<string[]>([]);
 
   const load = useCallback(() => {
@@ -43,11 +45,20 @@ export default function AnalysisScreen() {
       <MonthBar month={month} onChange={setMonth} markedMonths={markedMonths} />
       {summary && <SummaryCard month={month} summary={summary} fixedTotal={fixedTotal} />}
       {/* 이 달에 지출이 있을 때만 만족도 분석을 보여 준다. */}
-      {summary && summary.count > 0 && satisfaction && <SatisfactionCard summary={satisfaction} />}
+      {summary && summary.count > 0 && satisfaction && <SatisfactionCard summary={satisfaction} onReview={() => setReviewOpen(true)} />}
       {/* 날짜마다 그날 얼마를 썼는지 보는 일별 꺾은선(하루 평균 점선과 가장 많이 쓴 날 강조). 이 달에 지출이 있을 때만 보여 준다. */}
       {summary && summary.count > 0 && flow && <SpendingFlowChart flow={flow} />}
       {/* 카테고리별 비중 도넛과 TOP 5(아쉬운 지출 비중 포함). 이 달에 지출이 있을 때만 보여 준다. */}
       {summary && summary.count > 0 && categories && <CategoryCard summary={categories} />}
+      {/* 평가하지 않은 지출을 한 줄씩 평가하는 시트. 닫으면 분석을 새로 불러온다. */}
+      <ReviewModal
+        visible={reviewOpen}
+        month={month}
+        onClose={() => {
+          setReviewOpen(false);
+          load();
+        }}
+      />
     </Screen>
   );
 }

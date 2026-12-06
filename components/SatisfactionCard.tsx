@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SatisfactionIcon } from '@/components/Icons';
 import { money } from '@/components/Money';
 import { Text } from '@/components/Text';
@@ -17,7 +17,7 @@ const LEVELS: { level: RatedLevel; short: string; color: string }[] = [
  * 만족도 분석 카드: 평가한 지출의 만족/보통/아쉬움 금액 비율 막대, 아쉬운 지출 합계와 전체 지출 대비 비율,
  * 가장 아쉬운 카테고리, 아직 평가하지 않은 지출 안내. 평가한 지출이 없으면 막대 대신 안내만 보여 준다.
  */
-export function SatisfactionCard({ summary }: { summary: SatisfactionSummary }) {
+export function SatisfactionCard({ summary, onReview }: { summary: SatisfactionSummary; onReview: () => void }) {
   const { rated, unavoidable, unrated, byLevel, topRegretCategory } = summary;
   return (
     <View style={styles.card} testID="analysis-satisfaction">
@@ -72,9 +72,12 @@ export function SatisfactionCard({ summary }: { summary: SatisfactionSummary }) 
       )}
 
       {unrated.count > 0 && (
-        <Text style={styles.unrated} testID="satisfaction-unrated">
-          아직 평가하지 않은 지출 {unrated.count}건이 있어요. 내역에서 항목을 눌러 평가할 수 있어요.
-        </Text>
+        <View style={styles.unrated} testID="satisfaction-unrated">
+          <Text style={styles.unratedText}>아직 평가하지 않은 지출 {unrated.count}건이 있어요.</Text>
+          <Pressable onPress={onReview} accessibilityRole="button" accessibilityLabel="지출 돌아보기 열기" style={styles.reviewButton} testID="satisfaction-review-button">
+            <Text style={styles.reviewButtonText}>돌아보기</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
@@ -97,5 +100,8 @@ const styles = StyleSheet.create({
   regretSub: { fontSize: 14, color: colors.textMuted },
   unavoidable: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   unavoidableValue: { fontWeight: '600', color: colors.textStrong },
-  unrated: { fontSize: 13, color: colors.textSubtle, lineHeight: 18 },
+  unrated: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  unratedText: { flex: 1, fontSize: 13, color: colors.textSubtle, lineHeight: 18 },
+  reviewButton: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  reviewButtonText: { fontSize: 13, fontWeight: '600', color: colors.onPrimary },
 });

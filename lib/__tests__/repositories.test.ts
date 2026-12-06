@@ -613,3 +613,78 @@ describe('월 예산', () => {
     expect(await repositories.getMonthlyBudget()).toBe(500000);
   });
 });
+
+describe('돌아보기 조회·평가', () => {
+  async function seed() {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const add = (amount: number, occurredAt: string, extra: { type?: 'income' | 'expense'; satisfaction?: 1 | 2 | 3 | 4 } = {}) =>
+      repositories.addTransaction({ amount, type: extra.type ?? 'expense', category: extra.type === 'income' ? '급여' : '식비', occurredAt, satisfaction: extra.satisfaction });
+    return { repositories, add };
+  }
+
+  it('평가하지 않은 지출만 최신순으로 돌려준다 (수입·평가한 지출·다른 달 제외)', async () => {
+    const { repositories, add } = await seed();
+    await add(1000, '2026-11-01');
+    await add(2000, '2026-11-05');
+    await add(3000, '2026-11-05'); // 같은 날이면 나중에 넣은 것이 먼저
+    await add(4000, '2026-11-03', { satisfaction: 2 });
+    await add(5000, '2026-11-04', { type: 'income' });
+    await add(6000, '2026-10-31');
+
+    const list = await repositories.listUnratedExpenses('2026-11');
+
+    expect(list.map((t) => t.amount)).toEqual([3000, 2000, 1000]);
+    expect(await repositories.countUnratedExpenses('2026-11')).toBe(3);
+  });
+
+  it('limit만큼만 조회하고 건수는 전체를 센다', async () => {
+    const { repositories, add } = await seed();
+    for (let day = 1; day <= 5; day++) await add(1000 * day, `2026-11-0${day}`);
+
+    expect((await repositories.listUnratedExpenses('2026-11', 2)).map((t) => t.amount)).toEqual([5000, 4000]);
+    expect(await repositories.countUnratedExpenses('2026-11')).toBe(5);
+  });
+
+  it('없으면 빈 목록과 0건이다', async () => {
+    const { repositories } = await seed();
+
+    expect(await repositories.listUnratedExpenses('2026-11')).toEqual([]);
+    expect(await repositories.countUnratedExpenses('2026-11')).toBe(0);
+  });
+
+  it('지출의 만족도만 바꾸고 다른 값은 그대로 둔다', async () => {
+    const { repositories, add } = await seed();
+    await add(12000, '2026-11-02');
+    const [before] = await repositories.listUnratedExpenses('2026-11');
+
+    expect(await repositories.setTransactionSatisfaction(before.id, 4)).toBe(true);
+
+    const [after] = await repositories.listTransactions();
+    expect(after).toMatchObject({ id: before.id, amount: 12000, category: '식비', memo: null, occurredAt: '2026-11-02', satisfaction: 4 });
+    expect(await repositories.countUnratedExpenses('2026-11')).toBe(0);
+  });
+
+  it('null을 주면 미평가로 되돌린다', async () => {
+    const { repositories, add } = await seed();
+    await add(12000, '2026-11-02', { satisfaction: 3 });
+    const [row] = await repositories.listTransactions();
+
+    expect(await repositories.setTransactionSatisfaction(row.id, null)).toBe(true);
+
+    expect((await repositories.listTransactions())[0]).toMatchObject({ amount: 12000, satisfaction: null });
+    expect(await repositories.countUnratedExpenses('2026-11')).toBe(1);
+  });
+
+  it('수입이거나 없는 id면 false이고, 1~4가 아닌 값은 거부한다', async () => {
+    const { repositories, add } = await seed();
+    await add(5000, '2026-11-04', { type: 'income' });
+    await add(1000, '2026-11-01');
+    const income = (await repositories.listTransactions({ type: 'income' }))[0];
+    const [expense] = await repositories.listUnratedExpenses('2026-11');
+
+    expect(await repositories.setTransactionSatisfaction(income.id, 1)).toBe(false);
+    expect(await repositories.setTransactionSatisfaction(9999, 1)).toBe(false);
+    await expect(repositories.setTransactionSatisfaction(expense.id, 5 as never)).rejects.toThrow('만족도');
+    expect((await repositories.listTransactions({ type: 'income' }))[0].satisfaction).toBeNull();
+  });
+});
