@@ -640,10 +640,10 @@ describe('내역 화면', () => {
   });
 
   it('이미 직접 입력된 카테고리(예: 펫) 내역을 수정하면 그 카테고리가 칩으로 함께 보이고 유지된 채 저장된다', async () => {
-    await addTransaction({ amount: 30000, type: 'expense', category: '펫', occurredAt: `${month}-11` });
+    await addTransaction({ amount: 30000, type: 'expense', category: '펫', occurredAt: `${month}-01` });
     await render(<TransactionsScreen />);
 
-    await fireEvent.press(await screen.findByText(`${month}-11`));
+    await fireEvent.press(await screen.findByText(`${month}-01`));
     expect(categoryFieldText().getByText('펫')).toBeTruthy();
     expect(screen.queryByPlaceholderText('카테고리')).toBeNull();
     await openCategorySheet();
@@ -658,10 +658,10 @@ describe('내역 화면', () => {
   });
 
   it('유형을 바꿨다가 되돌리면 직접 입력된 카테고리 칩이 다시 나온다', async () => {
-    await addTransaction({ amount: 30000, type: 'expense', category: '펫', occurredAt: `${month}-11` });
+    await addTransaction({ amount: 30000, type: 'expense', category: '펫', occurredAt: `${month}-01` });
     await render(<TransactionsScreen />);
 
-    await fireEvent.press(await screen.findByText(`${month}-11`));
+    await fireEvent.press(await screen.findByText(`${month}-01`));
     await fireEvent.press(form().getByText('수입'));
     await openCategorySheet();
     expect(screen.queryByLabelText('펫 카테고리 선택')).toBeNull();

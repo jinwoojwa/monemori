@@ -4,7 +4,7 @@ import { colors } from '@/constants/theme';
 import AnalysisScreen from '@/src/app/(tabs)/analysis';
 import { initializeDatabase } from '@/lib/database';
 import { addSubscription, addTransaction } from '@/lib/repositories';
-import { clearAllTables } from '@/lib/testing/resetTables';
+import { backdateSubscriptions, clearAllTables } from '@/lib/testing/resetTables';
 
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () => require('@/lib/testing/fakeSqlite').createFakeDatabase(),
@@ -122,6 +122,7 @@ describe('분석 화면', () => {
     await expense(100000, '2026-11-02');
     await addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5 });
     await addSubscription({ name: '휴대폰', amount: 55000, billingDay: 25, category: '통신' });
+    await backdateSubscriptions(); // 등록일이 실제 오늘(가짜 날짜보다 나중)이면 11월 집계에서 빠진다
     await render(<AnalysisScreen />);
 
     const summary = await card();
