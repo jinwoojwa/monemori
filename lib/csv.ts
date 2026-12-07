@@ -1,4 +1,4 @@
-import { parseAmount, isValidDate, validateTransactionInput, type TransactionInput } from '@/lib/validation';
+import { formatLocalDate, parseAmount, isValidDate, validateTransactionInput, type TransactionInput } from '@/lib/validation';
 import { SATISFACTION_LABELS, satisfactionFromLabel } from '@/lib/satisfaction';
 import type { Satisfaction, Transaction } from '@/types/domain';
 
@@ -94,8 +94,12 @@ const EXPECTED_HEADER = ['날짜', '유형', '카테고리', '금액', '메모']
 const SATISFACTION_HEADER = '만족도';
 const MAX_REPORTED_ERRORS = 5;
 
-/** 내보낸 CSV를 내역 입력값으로 변환한다. 오류가 하나라도 있으면 호출한 쪽이 전체를 거부해야 한다. */
-export function parseTransactionsCsv(text: string): CsvImportResult {
+/**
+ * 내보낸 CSV를 내역 입력값으로 변환한다. 오류가 하나라도 있으면 호출한 쪽이 전체를 거부해야 한다.
+ * 오늘(today, 테스트에서 고정하려고 받는다)보다 뒤의 날짜는 거부한다. 기록 폼과 같은 규칙이며, 미래 월은
+ * 내역·리포트에서 볼 수 없어 가져와도 화면에서 확인할 수 없기 때문이다.
+ */
+export function parseTransactionsCsv(text: string, today: string = formatLocalDate()): CsvImportResult {
   let records: string[][];
   try {
     records = parseCsv(text);
@@ -127,6 +131,7 @@ export function parseTransactionsCsv(text: string): CsvImportResult {
     const [dateText, typeText, categoryText, amountText, memoText = '', satisfactionText = ''] = cells;
     const date = dateText.trim();
     if (!isValidDate(date)) return report(`${line}행: 날짜는 YYYY-MM-DD 형식의 실제 날짜여야 합니다.`);
+    if (date > today) return report(`${line}행: 오늘(${today}) 이후 날짜는 가져올 수 없습니다.`);
     const type = typeText.trim() === '수입' ? 'income' : typeText.trim() === '지출' ? 'expense' : null;
     if (!type) return report(`${line}행: 유형은 "수입" 또는 "지출"이어야 합니다.`);
     const amount = parseAmount(amountText);

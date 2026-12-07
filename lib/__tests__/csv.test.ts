@@ -211,4 +211,36 @@ describe('parseTransactionsCsv', () => {
   it('따옴표가 닫히지 않은 파일은 오류로 돌려준다', () => {
     expect(parseTransactionsCsv(`${header}\n2026-11-01,지출,"식비,5000,`).errors[0]).toContain('따옴표');
   });
+  describe('미래 날짜', () => {
+    const header = '날짜,유형,카테고리,금액,메모,만족도';
+    const today = '2026-11-20';
+
+    it('오늘 이후 날짜는 행 번호와 함께 거부한다', () => {
+      const { rows, errors } = parseTransactionsCsv([header, '2026-11-19,지출,식비,5000,,', '2026-11-21,지출,식비,5000,,', '2027-01-01,수입,급여,5000,,'].join('\n'), today);
+
+      expect(rows.map((r) => r.occurredAt)).toEqual(['2026-11-19']);
+      expect(errors).toEqual(['3행: 오늘(2026-11-20) 이후 날짜는 가져올 수 없습니다.', '4행: 오늘(2026-11-20) 이후 날짜는 가져올 수 없습니다.']);
+    });
+
+    it('오늘 날짜와 과거 날짜는 가져온다', () => {
+      const { rows, errors } = parseTransactionsCsv([header, '2026-11-20,지출,식비,5000,,', '2020-01-01,지출,식비,3000,,'].join('\n'), today);
+
+      expect(errors).toEqual([]);
+      expect(rows).toHaveLength(2);
+    });
+
+    it('오늘을 주지 않으면 기기의 오늘 날짜를 기준으로 한다', () => {
+      const { errors } = parseTransactionsCsv([header, '2999-12-31,지출,식비,5000,,'].join('\n'));
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('2행');
+      expect(errors[0]).toContain('이후 날짜');
+    });
+
+    it('미래 날짜가 하나라도 있으면 전체를 거부해야 하므로 오류가 남는다', () => {
+      const { errors } = parseTransactionsCsv([header, '2026-11-01,지출,식비,5000,,', '2026-12-25,지출,식비,5000,,'].join('\n'), today);
+
+      expect(errors).toHaveLength(1);
+    });
+  });
 });
