@@ -11,8 +11,8 @@ import { EXPENSE_COLOR, HorizontalBar, INCOME_COLOR, MonthlyTrendChart } from '@
 import { Screen } from '@/components/Screen';
 import { barRatio } from '@/lib/chart';
 import { currentMonth, formatMonthLabel, isFutureMonth, shiftMonth } from '@/lib/month';
-import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
-import { exportTransactionsCsv } from '@/lib/shareCsv';
+import { pickAndImportBackupCsv, type ImportOutcome } from '@/lib/importCsv';
+import { exportBackupCsv } from '@/lib/shareCsv';
 import { formatLocalDate } from '@/lib/validation';
 import { categoryBreakdown, getMonthlyBudget, listTransactionMonths, monthlySummary, monthlyTotals, setMonthlyBudget } from '@/lib/repositories';
 import type { CategoryTotal, MonthlySummary, MonthlyTotal, TransactionType } from '@/types/domain';
@@ -44,10 +44,10 @@ export default function ReportsScreen() {
   useFocusEffect(load);
 
   async function exportCsv(scope: 'month' | 'all') {
-    const fileName = scope === 'month' ? `monemori-${month}.csv` : `monemori-all-${formatLocalDate()}.csv`;
+    const fileName = scope === 'month' ? `monemori-${month}.csv` : `monemori-backup-${formatLocalDate()}.csv`;
     try {
-      const result = await exportTransactionsCsv(fileName, scope === 'month' ? month : undefined);
-      if (result.status === 'empty') Alert.alert('내보낼 내역이 없습니다', scope === 'month' ? '이 달에 기록된 내역이 없습니다.' : '기록된 내역이 없습니다.');
+      const result = await exportBackupCsv(fileName, scope === 'month' ? month : undefined);
+      if (result.status === 'empty') Alert.alert('내보낼 내용이 없습니다', scope === 'month' ? '이 달에 기록된 내역과 고정지출이 없습니다.' : '기록된 내역과 고정지출이 없습니다.');
       else if (result.status === 'unsupported') Alert.alert('내보낼 수 없습니다', '이 환경에서는 파일 공유를 지원하지 않습니다. iOS/Android 앱에서 사용해 주세요.');
     } catch (e) {
       Alert.alert('내보내지 못했습니다', e instanceof Error ? e.message : '알 수 없는 오류');
@@ -56,18 +56,13 @@ export default function ReportsScreen() {
 
   async function importCsv() {
     try {
-      const outcome = await pickAndImportTransactionsCsv();
+      const outcome = await pickAndImportBackupCsv();
       if (outcome.status === 'unsupported') {
         Alert.alert('가져올 수 없습니다', '이 환경에서는 파일 가져오기를 지원하지 않습니다. iOS/Android 앱에서 사용해 주세요.');
       } else if (outcome.status === 'invalid') {
-        Alert.alert('가져오지 못했습니다', `${outcome.errors.join('\n')}\n\n아무 내역도 가져오지 않았습니다.`);
+        Alert.alert('가져오지 못했습니다', `${outcome.errors.join('\n')}\n\n아무것도 가져오지 않았습니다.`);
       } else if (outcome.status === 'done') {
-        Alert.alert(
-          '가져오기 완료',
-          outcome.skipped > 0
-            ? `${outcome.imported}건을 추가했습니다. 이미 있는 ${outcome.skipped}건은 건너뛰었습니다.`
-            : `${outcome.imported}건을 추가했습니다.`,
-        );
+        Alert.alert('가져오기 완료', importMessage(outcome));
         load();
       }
     } catch (e) {
@@ -155,18 +150,28 @@ export default function ReportsScreen() {
       <Text style={styles.caption}>내보내기</Text>
       <View style={styles.chips}>
         <Chip label={`${formatMonthLabel(month)} 내역`} active={false} onPress={() => exportCsv('month')} />
-        <Chip label="전체 내역" active={false} onPress={() => exportCsv('all')} />
+        <Chip label="전체 백업" active={false} onPress={() => exportCsv('all')} />
       </View>
-      <Text style={styles.caption}>날짜, 유형, 카테고리, 금액, 메모를 CSV 파일로 공유합니다. 고정지출 목록은 포함하지 않습니다.</Text>
+      <Text style={styles.caption}>내역(날짜, 유형, 카테고리, 금액, 메모, 만족도)과 고정지출(이름, 금액, 결제일, 카테고리, 상태, 등록일)을 한 CSV 파일로 공유합니다. 월을 고르면 그 달 내역과 그 달 합계에 들어가는 고정지출을, 전체 백업은 모든 내역과 해지한 고정지출까지 담습니다.</Text>
       <Text style={styles.caption}>가져오기</Text>
       <View style={styles.chips}>
         <Chip label="CSV 파일에서 가져오기" active={false} onPress={importCsv} />
       </View>
-      <Text style={styles.caption}>이 앱에서 내보낸 CSV만 가져올 수 있습니다. 이미 있는 내역은 건너뛰고, 형식 오류가 있으면 아무것도 가져오지 않습니다.</Text>
+      <Text style={styles.caption}>이 앱에서 내보낸 CSV만 가져올 수 있습니다. 이미 있는 내역과 고정지출은 건너뛰고, 형식 오류가 있으면 아무것도 가져오지 않습니다.</Text>
       <DevSampleData onChanged={load} />
       <MonthPickerModal visible={pickerOpen} selected={month} markedMonths={markedMonths} onSelect={setMonth} onClose={() => setPickerOpen(false)} />
     </Screen>
   );
+}
+
+/** 가져오기 결과 문구. 고정지출이 없는 파일이면 예전처럼 내역 건수만 알린다. */
+function importMessage({ imported, skipped, subscriptionsImported, subscriptionsSkipped }: Extract<ImportOutcome, { status: 'done' }>) {
+  if (subscriptionsImported + subscriptionsSkipped === 0) {
+    return skipped > 0 ? `${imported}건을 추가했습니다. 이미 있는 ${skipped}건은 건너뛰었습니다.` : `${imported}건을 추가했습니다.`;
+  }
+  const added = `내역 ${imported}건, 고정지출 ${subscriptionsImported}개를 추가했습니다.`;
+  const skippedParts = [skipped > 0 ? `내역 ${skipped}건` : '', subscriptionsSkipped > 0 ? `고정지출 ${subscriptionsSkipped}개` : ''].filter(Boolean);
+  return skippedParts.length > 0 ? `${added} 이미 있는 ${skippedParts.join(', ')}는 건너뛰었습니다.` : added;
 }
 
 function Metric({ title, value, highlight }: { title: string; value: number; highlight?: boolean }) {

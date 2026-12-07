@@ -1,5 +1,5 @@
-import { CSV_BOM, csvCell, parseCsv, parseTransactionsCsv, transactionsToCsv, unescapeCsvText } from '@/lib/csv';
-import type { Transaction } from '@/types/domain';
+import { backupToCsv, CSV_BOM, csvCell, parseBackupCsv, parseCsv, parseTransactionsCsv, transactionsToCsv, unescapeCsvText } from '@/lib/csv';
+import type { Subscription, SubscriptionBackup, Transaction } from '@/types/domain';
 
 const tx = (overrides: Partial<Transaction>): Transaction => ({
   id: 1,
@@ -10,6 +10,17 @@ const tx = (overrides: Partial<Transaction>): Transaction => ({
   satisfaction: null,
   occurredAt: '2026-11-01',
   createdAt: '2026-11-01 00:00:00',
+  ...overrides,
+});
+
+const sub = (overrides: Partial<Subscription> = {}): Subscription => ({
+  id: 1,
+  name: '넷플릭스',
+  amount: 17000,
+  billingDay: 5,
+  category: '구독',
+  isActive: true,
+  createdAt: '2026-03-12 04:30:00',
   ...overrides,
 });
 
@@ -242,5 +253,153 @@ describe('parseTransactionsCsv', () => {
 
       expect(errors).toHaveLength(1);
     });
+  });
+});
+
+describe('backupToCsv', () => {
+  it('고정지출이 없으면 내역만 담아 예전 형식과 같다', () => {
+    expect(backupToCsv([tx({})], [])).toBe(transactionsToCsv([tx({})]));
+  });
+
+  it('고정지출이 있으면 내역 표 아래 빈 줄 뒤에 [고정지출] 구역을 붙인다', () => {
+    const csv = backupToCsv([tx({ memo: '점심' })], [sub(), sub({ id: 2, name: '월세', amount: 500000, billingDay: 1, category: '주거·공과금', isActive: false, createdAt: '2026-01-03 00:00:00' })]);
+
+    expect(csv).toBe(
+      [
+        '날짜,유형,카테고리,금액,메모,만족도',
+        '2026-11-01,지출,식비,5000,점심,',
+        '',
+        '[고정지출]',
+        '이름,금액,결제일,카테고리,상태,등록일',
+        '넷플릭스,17000,5,구독,사용 중,2026-03-12',
+        '월세,500000,1,주거·공과금,해지됨,2026-01-03',
+        '',
+      ].join('\r\n'),
+    );
+  });
+
+  it('내역이 없어도 고정지출 구역은 붙는다', () => {
+    const csv = backupToCsv([], [sub()]);
+
+    expect(csv.startsWith('날짜,유형,카테고리,금액,메모,만족도\r\n\r\n[고정지출]\r\n')).toBe(true);
+  });
+
+  it('이름·카테고리의 특수문자와 수식 시작 문자를 이스케이프한다', () => {
+    const csv = backupToCsv([], [sub({ name: '=SUM(A1), "특별"', category: '+기타' })]);
+
+    expect(csv).toContain('\'=SUM(A1), ""특별""');
+    expect(csv).toContain("'+기타");
+  });
+});
+
+describe('parseBackupCsv', () => {
+  const today = '2026-12-07';
+  const txHeader = '날짜,유형,카테고리,금액,메모,만족도';
+  const subHeader = '이름,금액,결제일,카테고리,상태,등록일';
+  const file = (subRows: string[], txRows: string[] = ['2026-11-01,지출,식비,5000,,']) => [txHeader, ...txRows, '', '[고정지출]', subHeader, ...subRows, ''].join('\r\n');
+
+  it('내역과 고정지출을 함께 내보내고 되돌린다 (왕복, 등록일과 상태 유지)', () => {
+    const subs = [
+      sub(),
+      sub({ id: 2, name: '=월세, "집"', amount: 500000, billingDay: 31, category: '+주거', isActive: false, createdAt: '2026-01-03 00:00:00' }),
+    ];
+    const { rows, subscriptions, errors } = parseBackupCsv(CSV_BOM + backupToCsv([tx({ memo: '점심' })], subs), today);
+
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
+    expect(subscriptions).toEqual<SubscriptionBackup[]>([
+      { name: '넷플릭스', amount: 17000, billingDay: 5, category: '구독', isActive: true, createdAt: '2026-03-12' },
+      { name: '=월세, "집"', amount: 500000, billingDay: 31, category: '+주거', isActive: false, createdAt: '2026-01-03' },
+    ]);
+  });
+
+  it('고정지출 구역이 없는 예전 파일도 읽는다', () => {
+    const { rows, subscriptions, errors } = parseBackupCsv(transactionsToCsv([tx({})]), today);
+
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
+    expect(subscriptions).toEqual([]);
+  });
+
+  it('내역이 없고 고정지출만 있는 파일도 가져올 수 있다', () => {
+    const { rows, subscriptions, errors } = parseBackupCsv(backupToCsv([], [sub()]), today);
+
+    expect(errors).toEqual([]);
+    expect(rows).toEqual([]);
+    expect(subscriptions).toHaveLength(1);
+  });
+
+  it('고정지출 구역에 헤더만 있으면 고정지출 없이 내역만 가져온다', () => {
+    const { rows, subscriptions, errors } = parseBackupCsv(file([]), today);
+
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
+    expect(subscriptions).toEqual([]);
+  });
+
+  it('내역도 고정지출도 없으면 가져올 내역이 없다고 알린다', () => {
+    expect(parseBackupCsv([txHeader, '', '[고정지출]', subHeader].join('\r\n'), today).errors).toEqual(['가져올 내역이 없습니다.']);
+  });
+
+  it('등록일이 이번 달 안이면 오늘보다 며칠 뒤여도 가져온다 (UTC 날짜 차이 허용)', () => {
+    const { subscriptions, errors } = parseBackupCsv(file(['넷플릭스,17000,5,구독,사용 중,2026-12-08']), today);
+
+    expect(errors).toEqual([]);
+    expect(subscriptions[0].createdAt).toBe('2026-12-08');
+  });
+
+  it('카테고리가 비어 있으면 구독으로 가져온다', () => {
+    expect(parseBackupCsv(file(['넷플릭스,17000,5,,사용 중,2026-03-12']), today).subscriptions[0].category).toBe('구독');
+  });
+
+  it('고정지출 구역의 헤더가 맞지 않으면 거부한다', () => {
+    const wrongHeader = [txHeader, '2026-11-01,지출,식비,5000,,', '', '[고정지출]', '이름,금액,결제일', '넷플릭스,17000,5'].join('\r\n');
+
+    expect(parseBackupCsv(wrongHeader, today).errors[0]).toContain('고정지출 구역의 첫 줄은');
+    expect(parseBackupCsv([txHeader, '2026-11-01,지출,식비,5000,,', '', '[고정지출]'].join('\r\n'), today).errors[0]).toContain('고정지출 구역의 첫 줄은');
+  });
+
+  it('고정지출 행의 오류는 "고정지출 N행"으로 알린다', () => {
+    const cases: [string, string][] = [
+      ['넷플릭스,17000,5,구독,사용 중', '열 개수'],
+      ['넷플릭스,0,5,구독,사용 중,2026-03-12', '금액'],
+      ['넷플릭스,17000,0,구독,사용 중,2026-03-12', '결제일'],
+      ['넷플릭스,17000,32,구독,사용 중,2026-03-12', '결제일'],
+      ['넷플릭스,17000,오일,구독,사용 중,2026-03-12', '결제일'],
+      [',17000,5,구독,사용 중,2026-03-12', '이름'],
+      ['넷플릭스,17000,5,구독,쉬는 중,2026-03-12', '상태'],
+      ['넷플릭스,17000,5,구독,사용 중,2026-02-30', '등록일'],
+      ['넷플릭스,17000,5,구독,사용 중,2027-01-01', '이번 달 이후'],
+    ];
+    for (const [row, keyword] of cases) {
+      const { subscriptions, errors } = parseBackupCsv(file([row]), today);
+
+      expect(subscriptions).toEqual([]);
+      expect(errors[0]).toContain('고정지출 2행');
+      expect(errors[0]).toContain(keyword);
+    }
+  });
+
+  it('내역 행과 고정지출 행의 오류를 함께 알리고 오류가 많으면 줄여서 알린다', () => {
+    const badRows = Array.from({ length: 4 }, () => '넷플릭스,0,5,구독,사용 중,2026-03-12');
+    const { errors } = parseBackupCsv(file(badRows, ['2026-11-01,지출,식비,0,,', '2026-11-02,지출,식비,0,,', '2026-11-03,지출,식비,0,,']), today);
+
+    expect(errors).toHaveLength(6);
+    expect(errors[0]).toContain('2행');
+    expect(errors[3]).toContain('고정지출 2행');
+    expect(errors[5]).toBe('그 밖에 2개 행에 오류가 더 있습니다.');
+  });
+
+  it('내역 행의 오류 행 번호는 고정지출 구역의 영향을 받지 않는다', () => {
+    const { errors } = parseBackupCsv(file(['넷플릭스,17000,5,구독,사용 중,2026-03-12'], ['2026-11-01,지출,식비,5000,,', '2026-11-02,지출,식비,0,,']), today);
+
+    expect(errors).toEqual(['3행: 금액은 1원 이상의 정수여야 합니다.']);
+  });
+
+  it('parseTransactionsCsv는 고정지출 구역을 무시하고 내역만 돌려준다', () => {
+    const { rows, errors } = parseTransactionsCsv(backupToCsv([tx({})], [sub()]), today);
+
+    expect(errors).toEqual([]);
+    expect(rows).toHaveLength(1);
   });
 });

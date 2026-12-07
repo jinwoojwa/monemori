@@ -688,3 +688,152 @@ describe('돌아보기 조회·평가', () => {
     expect((await repositories.listTransactions({ type: 'income' }))[0].satisfaction).toBeNull();
   });
 });
+
+describe('listSubscriptionsForExport', () => {
+  async function seed() {
+    const loaded = await loadModulesWithFreshDatabase();
+    const db = await loaded.database.getDatabase();
+    const add = async (name: string, createdAt: string, isActive = true) => {
+      await loaded.repositories.addSubscription({ name, amount: 10000, billingDay: 5 });
+      await db.runAsync('UPDATE subscriptions SET created_at = ?, is_active = ? WHERE name = ?', `${createdAt} 12:00:00`, isActive ? 1 : 0, name);
+    };
+    await add('가', '2026-01-03');
+    await add('나', '2026-11-20');
+    await add('다', '2026-12-01');
+    await add('해지', '2026-02-01', false);
+    return loaded;
+  }
+
+  it('월을 주지 않으면 해지한 것까지 전부 등록일 순서로 돌려준다', async () => {
+    const { repositories } = await seed();
+
+    expect((await repositories.listSubscriptionsForExport()).map((s) => [s.name, s.isActive])).toEqual([
+      ['가', true],
+      ['해지', false],
+      ['나', true],
+      ['다', true],
+    ]);
+  });
+
+  it('월을 주면 그 달 합계에 들어가는 항목만(사용 중, 등록 월 ≤ 그 달) 돌려준다', async () => {
+    const { repositories } = await seed();
+
+    expect((await repositories.listSubscriptionsForExport('2026-11')).map((s) => s.name)).toEqual(['가', '나']);
+    expect((await repositories.listSubscriptionsForExport('2026-12')).map((s) => s.name)).toEqual(['가', '나', '다']);
+    expect((await repositories.listSubscriptionsForExport('2025-12')).map((s) => s.name)).toEqual([]);
+  });
+
+  it('월별 목록은 리포트의 고정지출 합계와 같은 기준이다', async () => {
+    const { repositories } = await seed();
+
+    for (const month of ['2025-12', '2026-01', '2026-11', '2026-12']) {
+      const listed = (await repositories.listSubscriptionsForExport(month)).reduce((n, s) => n + s.amount, 0);
+      expect(listed).toBe((await repositories.monthlySummary(month)).subscriptionExpense);
+    }
+  });
+});
+
+describe('importBackup', () => {
+  const tx = { amount: 5000, type: 'expense' as const, category: '식비', memo: '', occurredAt: '2026-11-01' };
+  const subscription = (overrides: Partial<{ name: string; amount: number; billingDay: number; category: string; isActive: boolean; createdAt: string }> = {}) => ({
+    name: '넷플릭스',
+    amount: 17000,
+    billingDay: 5,
+    category: '구독',
+    isActive: true,
+    createdAt: '2026-03-12',
+    ...overrides,
+  });
+
+  it('내역과 고정지출을 함께 추가하고 개수를 돌려준다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    const result = await repositories.importBackup([tx], [subscription(), subscription({ name: '월세', amount: 500000, billingDay: 1, category: '주거·공과금' })]);
+
+    expect(result).toEqual({ imported: 1, skipped: 0, subscriptionsImported: 2, subscriptionsSkipped: 0 });
+    expect(await repositories.listTransactionsForExport()).toHaveLength(1);
+    expect(await repositories.listSubscriptions()).toHaveLength(2);
+  });
+
+  it('고정지출은 파일의 등록일과 상태로 복원하고 과거 월 합계가 그대로 유지된다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    await repositories.importBackup([], [subscription({ createdAt: '2026-01-03', amount: 500000 }), subscription({ name: '해지', createdAt: '2026-01-03', isActive: false })]);
+
+    const list = await repositories.listSubscriptionsForExport();
+    expect(list.map((s) => [s.name, s.isActive, s.createdAt.slice(0, 10)])).toEqual([
+      ['넷플릭스', true, '2026-01-03'],
+      ['해지', false, '2026-01-03'],
+    ]);
+    // 등록일이 오늘로 찍혔다면 1월~이번 달 전의 합계가 0이 된다
+    expect((await repositories.monthlySummary('2026-01')).subscriptionExpense).toBe(500000);
+    expect((await repositories.monthlySummary('2026-06')).subscriptionExpense).toBe(500000);
+    expect((await repositories.monthlySummary('2025-12')).subscriptionExpense).toBe(0);
+  });
+
+  it('같은 파일을 다시 가져와도 고정지출이 중복되지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    const subs = [subscription(), subscription({ name: '월세', billingDay: 1 })];
+    await repositories.importBackup([tx], subs);
+
+    expect(await repositories.importBackup([tx], subs)).toEqual({ imported: 0, skipped: 1, subscriptionsImported: 0, subscriptionsSkipped: 2 });
+    expect(await repositories.listSubscriptions()).toHaveLength(2);
+  });
+
+  it('이미 있는 고정지출의 상태는 덮어쓰지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5, category: '구독' });
+    const [existing] = await repositories.listSubscriptions();
+    await repositories.updateSubscription(existing.id, { name: '넷플릭스', amount: 17000, billingDay: 5, category: '구독', isActive: false });
+
+    const result = await repositories.importBackup([], [subscription({ isActive: true })]);
+
+    expect(result.subscriptionsSkipped).toBe(1);
+    expect((await repositories.listSubscriptions())[0].isActive).toBe(false);
+  });
+
+  it('이름·금액·결제일·카테고리 중 하나라도 다르면 다른 고정지출로 본다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.importBackup([], [subscription()]);
+
+    const result = await repositories.importBackup([], [subscription({ amount: 18000 }), subscription({ billingDay: 6 }), subscription({ category: '통신' }), subscription({ name: '왓챠' })]);
+
+    expect(result.subscriptionsImported).toBe(4);
+  });
+
+  it('같은 고정지출이 여러 개면 기존 개수를 넘는 만큼만 추가한다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+    await repositories.addSubscription({ name: '넷플릭스', amount: 17000, billingDay: 5, category: '구독' });
+
+    const result = await repositories.importBackup([], [subscription(), subscription(), subscription()]);
+
+    expect(result).toMatchObject({ subscriptionsImported: 2, subscriptionsSkipped: 1 });
+  });
+
+  it('고정지출 값이 유효하지 않으면 내역도 저장하지 않는다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    await expect(repositories.importBackup([tx], [subscription({ billingDay: 0 })])).rejects.toThrow('결제일');
+
+    expect(await repositories.listTransactionsForExport()).toEqual([]);
+    expect(await repositories.listSubscriptions()).toEqual([]);
+  });
+
+  it('고정지출을 저장하다 실패하면 이미 넣은 내역까지 롤백한다', async () => {
+    const { database, repositories } = await loadModulesWithFreshDatabase();
+    const db = await database.getDatabase();
+    await db.execAsync("CREATE TRIGGER fail_sub BEFORE INSERT ON subscriptions WHEN NEW.name = '실패' BEGIN SELECT RAISE(ABORT, '강제 실패'); END;");
+
+    await expect(repositories.importBackup([tx], [subscription(), subscription({ name: '실패' })])).rejects.toThrow('강제 실패');
+
+    expect(await repositories.listTransactionsForExport()).toEqual([]);
+    expect(await repositories.listSubscriptions()).toEqual([]);
+  });
+
+  it('고정지출 없이 부르면 importTransactions와 같다', async () => {
+    const { repositories } = await loadModulesWithFreshDatabase();
+
+    expect(await repositories.importBackup([tx])).toEqual({ imported: 1, skipped: 0, subscriptionsImported: 0, subscriptionsSkipped: 0 });
+    expect(await repositories.importTransactions([tx])).toEqual({ imported: 0, skipped: 1 });
+  });
+});
