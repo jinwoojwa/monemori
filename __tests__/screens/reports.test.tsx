@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert, StyleSheet } from 'react-native';
-import { pickAndImportTransactionsCsv } from '@/lib/importCsv';
+import { pickAndImportBackupCsv } from '@/lib/importCsv';
 import ReportsScreen from '@/src/app/(tabs)/reports';
 import { initializeDatabase } from '@/lib/database';
 import { currentMonth, formatMonthLabel, shiftMonth, yearOf } from '@/lib/month';
@@ -10,7 +10,7 @@ import { clearAllTables } from '@/lib/testing/resetTables';
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () => require('@/lib/testing/fakeSqlite').createFakeDatabase(),
 }));
-jest.mock('@/lib/importCsv', () => ({ pickAndImportTransactionsCsv: jest.fn() }));
+jest.mock('@/lib/importCsv', () => ({ pickAndImportBackupCsv: jest.fn() }));
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }));
@@ -18,7 +18,7 @@ jest.mock('expo-router', () => ({
 beforeAll(initializeDatabase);
 beforeEach(clearAllTables);
 
-const mockImport = pickAndImportTransactionsCsv as jest.MockedFunction<typeof pickAndImportTransactionsCsv>;
+const mockImport = pickAndImportBackupCsv as jest.MockedFunction<typeof pickAndImportBackupCsv>;
 const title = (month: string) => `${formatMonthLabel(month)} 리포트`;
 
 describe('리포트 화면', () => {
@@ -98,6 +98,14 @@ describe('리포트 화면', () => {
     expect(await screen.findByText('이 달의 지출 내역이 없습니다.')).toBeTruthy();
   });
 
+  it('백업 영역에 내보내기 두 가지와 한 파일로 담긴다는 안내가 있다', async () => {
+    await render(<ReportsScreen />);
+
+    expect(await screen.findByText('전체 백업')).toBeTruthy();
+    expect(screen.getByText(/한 CSV 파일로 공유합니다/)).toBeTruthy();
+    expect(screen.getByText(/해지한 고정지출까지 담습니다/)).toBeTruthy();
+  });
+
   describe('CSV 가져오기', () => {
     afterEach(() => jest.restoreAllMocks());
 
@@ -109,12 +117,34 @@ describe('리포트 화면', () => {
       const month = currentMonth();
       mockImport.mockImplementationOnce(async () => {
         await addTransaction({ amount: 8000, type: 'expense', category: '가져온항목', occurredAt: `${month}-02` });
-        return { status: 'done', imported: 1, skipped: 2 };
+        return { status: 'done', imported: 1, skipped: 2, subscriptionsImported: 0, subscriptionsSkipped: 0 };
       });
       await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
 
       expect(alert).toHaveBeenCalledWith('가져오기 완료', '1건을 추가했습니다. 이미 있는 2건은 건너뛰었습니다.');
       expect(await screen.findByText('가져온항목')).toBeTruthy();
+    });
+
+    it('고정지출도 함께 가져오면 내역과 고정지출 개수를 나눠 알린다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      mockImport.mockResolvedValueOnce({ status: 'done', imported: 3, skipped: 2, subscriptionsImported: 4, subscriptionsSkipped: 1 });
+
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).toHaveBeenCalledWith('가져오기 완료', '내역 3건, 고정지출 4개를 추가했습니다. 이미 있는 내역 2건, 고정지출 1개는 건너뛰었습니다.');
+    });
+
+    it('건너뛴 것이 고정지출뿐이거나 없으면 있는 것만 알린다', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+      await render(<ReportsScreen />);
+      mockImport.mockResolvedValueOnce({ status: 'done', imported: 0, skipped: 0, subscriptionsImported: 2, subscriptionsSkipped: 1 });
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+      mockImport.mockResolvedValueOnce({ status: 'done', imported: 1, skipped: 0, subscriptionsImported: 2, subscriptionsSkipped: 0 });
+      await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
+
+      expect(alert).toHaveBeenNthCalledWith(1, '가져오기 완료', '내역 0건, 고정지출 2개를 추가했습니다. 이미 있는 고정지출 1개는 건너뛰었습니다.');
+      expect(alert).toHaveBeenNthCalledWith(2, '가져오기 완료', '내역 1건, 고정지출 2개를 추가했습니다.');
     });
 
     it('형식 오류는 내용과 함께 아무것도 가져오지 않았다고 알린다', async () => {
@@ -125,7 +155,7 @@ describe('리포트 화면', () => {
       await fireEvent.press(screen.getByText('CSV 파일에서 가져오기'));
 
       expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', expect.stringContaining('3행: 금액'));
-      expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', expect.stringContaining('아무 내역도 가져오지 않았습니다'));
+      expect(alert).toHaveBeenCalledWith('가져오지 못했습니다', expect.stringContaining('아무것도 가져오지 않았습니다'));
     });
 
     it('취소하면 아무 알림도 띄우지 않는다', async () => {

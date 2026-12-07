@@ -25,6 +25,16 @@ export type Subscription = {
   createdAt: string;
 };
 
+/** CSV 백업에 담는 고정지출 한 건. createdAt은 등록일(YYYY-MM-DD)로, 복원해도 과거 월 합계가 달라지지 않게 함께 저장한다. */
+export type SubscriptionBackup = {
+  name: string;
+  amount: number;
+  billingDay: number;
+  category: string;
+  isActive: boolean;
+  createdAt: string;
+};
+
 export type MonthlySummary = {
   income: number;
   expense: number;

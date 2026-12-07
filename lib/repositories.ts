@@ -8,7 +8,7 @@ import {
   type SubscriptionInput,
   type TransactionInput,
 } from '@/lib/validation';
-import type { CategoryTotal, DayExpense, MonthlySummary, Satisfaction, SatisfactionRow, MonthlyTotal, Subscription, Transaction, TransactionType } from '@/types/domain';
+import type { CategoryTotal, DayExpense, MonthlySummary, Satisfaction, SatisfactionRow, MonthlyTotal, Subscription, SubscriptionBackup, Transaction, TransactionType } from '@/types/domain';
 
 type TransactionRow = Omit<Transaction, 'occurredAt' | 'createdAt'> & {
   occurred_at: string;
@@ -131,16 +131,24 @@ type SubscriptionRow = {
 };
 
 export type ImportResult = { imported: number; skipped: number };
+export type BackupResult = ImportResult & { subscriptionsImported: number; subscriptionsSkipped: number };
 
 /**
- * 내역을 한 번에 가져온다(전체 성공 또는 전체 롤백). 이미 같은 내역(날짜·유형·카테고리·금액·메모)이 있으면
- * 파일 안의 개수가 기존 개수를 넘는 만큼만 추가하므로 같은 파일을 다시 가져와도 중복되지 않는다.
+ * 내역과 고정지출을 한 번에 가져온다(전체 성공 또는 전체 롤백). 이미 같은 내역(날짜·유형·카테고리·금액·메모)이나
+ * 같은 고정지출(이름·금액·결제일·카테고리)이 있으면 파일 안의 개수가 기존 개수를 넘는 만큼만 추가하므로
+ * 같은 파일을 다시 가져와도 중복되지 않는다. 이미 있는 고정지출의 상태(사용 중·해지됨)는 덮어쓰지 않는다.
+ * 고정지출은 파일의 등록일로 복원해, 복원해도 과거 월의 고정지출 합계가 달라지지 않는다.
  */
-export async function importTransactions(inputs: TransactionInput[]): Promise<ImportResult> {
+export async function importBackup(inputs: TransactionInput[], subscriptionInputs: SubscriptionBackup[] = []): Promise<BackupResult> {
   const values = inputs.map(normalizeInput);
+  const subscriptions = subscriptionInputs.map((backup) => {
+    const value = normalizeSubscription({ name: backup.name, amount: backup.amount, billingDay: backup.billingDay, category: backup.category });
+    return { ...value, isActive: backup.isActive, createdAt: backup.createdAt };
+  });
   const database = await getDatabase();
   const key = (date: string, type: string, category: string, amount: number, memo: string | null) =>
     JSON.stringify([date, type, category, amount, memo ?? '']);
+  const subscriptionKey = (name: string, amount: number, billingDay: number, category: string) => JSON.stringify([name, amount, billingDay, category]);
 
   const existing = new Map<string, number>();
   const rows = await database.getAllAsync<TransactionRow>('SELECT * FROM transactions');
@@ -148,8 +156,17 @@ export async function importTransactions(inputs: TransactionInput[]): Promise<Im
     const k = key(row.occurred_at, row.type, row.category, row.amount, row.memo);
     existing.set(k, (existing.get(k) ?? 0) + 1);
   }
+  const existingSubscriptions = new Map<string, number>();
+  const subscriptionRows = await database.getAllAsync<{ name: string; amount: number; billing_day: number; category: string }>(
+    'SELECT name, amount, billing_day, category FROM subscriptions',
+  );
+  for (const row of subscriptionRows) {
+    const k = subscriptionKey(row.name, row.amount, row.billing_day, row.category);
+    existingSubscriptions.set(k, (existingSubscriptions.get(k) ?? 0) + 1);
+  }
 
   let imported = 0;
+  let subscriptionsImported = 0;
   await database.execAsync('BEGIN TRANSACTION;');
   try {
     for (const value of values) {
@@ -165,12 +182,31 @@ export async function importTransactions(inputs: TransactionInput[]): Promise<Im
       );
       imported++;
     }
+    for (const value of subscriptions) {
+      const k = subscriptionKey(value.name, value.amount, value.billingDay, value.category);
+      const remaining = existingSubscriptions.get(k) ?? 0;
+      if (remaining > 0) {
+        existingSubscriptions.set(k, remaining - 1);
+        continue;
+      }
+      await database.runAsync(
+        'INSERT INTO subscriptions (name, amount, billing_day, category, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        value.name, value.amount, value.billingDay, value.category, value.isActive ? 1 : 0, `${value.createdAt} 00:00:00`,
+      );
+      subscriptionsImported++;
+    }
     await database.execAsync('COMMIT;');
   } catch (error) {
     await database.execAsync('ROLLBACK;').catch(() => undefined);
     throw error;
   }
-  return { imported, skipped: values.length - imported };
+  return { imported, skipped: values.length - imported, subscriptionsImported, subscriptionsSkipped: subscriptions.length - subscriptionsImported };
+}
+
+/** 내역만 가져온다(고정지출 없이 importBackup을 부른다). */
+export async function importTransactions(inputs: TransactionInput[]): Promise<ImportResult> {
+  const { imported, skipped } = await importBackup(inputs);
+  return { imported, skipped };
 }
 
 export async function listSubscriptions() {
@@ -179,6 +215,19 @@ export async function listSubscriptions() {
     `SELECT id, name, amount, billing_day as billingDay, category,
       is_active as isActive, created_at as createdAt FROM subscriptions ORDER BY billing_day, id`,
   );
+  return rows.map((row): Subscription => ({ ...row, isActive: row.isActive === 1 }));
+}
+
+/**
+ * 백업(내보내기)용 고정지출. month를 주면 그 달 합계에 들어가는 항목(사용 중이고 등록한 달이 그 달 이전이거나 같은 달)만,
+ * 생략하면 해지된 것까지 전부. 등록일 순서로 돌려준다.
+ */
+export async function listSubscriptionsForExport(month?: string) {
+  const database = await getDatabase();
+  const select = `SELECT id, name, amount, billing_day as billingDay, category, is_active as isActive, created_at as createdAt FROM subscriptions`;
+  const rows = month
+    ? await database.getAllAsync<SubscriptionRow>(`${select} WHERE is_active = 1 AND substr(created_at, 1, 7) <= ? ORDER BY created_at, id`, month)
+    : await database.getAllAsync<SubscriptionRow>(`${select} ORDER BY created_at, id`);
   return rows.map((row): Subscription => ({ ...row, isActive: row.isActive === 1 }));
 }
 

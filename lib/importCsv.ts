@@ -1,17 +1,17 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
-import { parseTransactionsCsv } from '@/lib/csv';
-import { importTransactions } from '@/lib/repositories';
+import { parseBackupCsv } from '@/lib/csv';
+import { importBackup } from '@/lib/repositories';
 
 export type ImportOutcome =
   | { status: 'unsupported' }
   | { status: 'canceled' }
   | { status: 'invalid'; errors: string[] }
-  | { status: 'done'; imported: number; skipped: number };
+  | { status: 'done'; imported: number; skipped: number; subscriptionsImported: number; subscriptionsSkipped: number };
 
-/** CSV 파일을 골라 내역을 가져온다. 형식 오류가 하나라도 있으면 아무것도 가져오지 않는다. */
-export async function pickAndImportTransactionsCsv(): Promise<ImportOutcome> {
+/** CSV 파일을 골라 내역과 고정지출을 가져온다. 형식 오류가 하나라도 있으면 아무것도 가져오지 않는다. */
+export async function pickAndImportBackupCsv(): Promise<ImportOutcome> {
   // 웹은 expo-file-system의 파일 읽기를 지원하지 않는다 (모바일 우선).
   if (Platform.OS === 'web') return { status: 'unsupported' };
 
@@ -20,9 +20,9 @@ export async function pickAndImportTransactionsCsv(): Promise<ImportOutcome> {
   if (picked.canceled) return { status: 'canceled' };
 
   const text = await new File(picked.assets[0].uri).text();
-  const { rows, errors } = parseTransactionsCsv(text);
+  const { rows, subscriptions, errors } = parseBackupCsv(text);
   if (errors.length > 0) return { status: 'invalid', errors };
 
-  const { imported, skipped } = await importTransactions(rows);
-  return { status: 'done', imported, skipped };
+  const result = await importBackup(rows, subscriptions);
+  return { status: 'done', ...result };
 }
